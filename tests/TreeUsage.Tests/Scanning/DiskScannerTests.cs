@@ -222,4 +222,26 @@ public class DiskScannerTests
             }
         }
     }
+
+    [Fact]
+    public async Task RemoveChild_updates_totals_of_all_ancestors()
+    {
+        var scanner = new DiskScanner(CreateTree(), LogicalSizeProvider.Instance);
+        var root = (await scanner.ScanAsync(Root)).Root;
+        var a = Dir(root, "a");
+        var deep = Dir(a, "deep");
+
+        a.RemoveChild(deep).Should().BeTrue();
+
+        a.Size.Should().Be(6000);
+        a.FileCount.Should().Be(2);
+        a.FolderCount.Should().Be(0);
+        root.Size.Should().Be(6100);
+        root.FileCount.Should().Be(4);
+        root.FolderCount.Should().Be(3);
+
+        a.RemoveChild(a.Files.Single(f => f.Name == "a2.bin")).Should().BeTrue();
+        root.Size.Should().Be(1100);
+        a.RemoveChild(deep).Should().BeFalse("already removed");
+    }
 }

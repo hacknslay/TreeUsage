@@ -52,6 +52,33 @@ public sealed class DirectoryNode : FileSystemNode
 
     internal void AddFile(FileNode file) => _files.Add(file);
 
+    /// <summary>
+    /// Removes a direct child (after it was deleted on disk) and updates the totals of this directory
+    /// and all its ancestors.
+    /// </summary>
+    /// <returns>False if <paramref name="child"/> is not a direct child.</returns>
+    public bool RemoveChild(FileSystemNode child)
+    {
+        var removed = child switch
+        {
+            DirectoryNode d => _directories.Remove(d),
+            FileNode f => _files.Remove(f),
+            _ => false,
+        };
+
+        if (!removed)
+        {
+            return false;
+        }
+
+        for (var node = this; node is not null; node = node.Parent)
+        {
+            node.RecalculateTotals();
+        }
+
+        return true;
+    }
+
     internal void MarkError(string message, bool accessDenied)
     {
         Error = message;

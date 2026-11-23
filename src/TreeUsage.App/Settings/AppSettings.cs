@@ -1,4 +1,5 @@
 using TreeUsage.App.Theming;
+using TreeUsage.App.ViewModels;
 
 namespace TreeUsage.App.Settings;
 
@@ -12,6 +13,33 @@ public sealed record AppSettings
 
     /// <summary>Number of individual bars in the bar chart.</summary>
     public int BarTopCount { get; init; } = ChartSettings.DefaultBarTopCount;
+
+    /// <summary>User defined folders that are never scanned (in addition to the platform defaults).</summary>
+    public IReadOnlyList<string> ExcludedPaths { get; init; } = [];
+
+    /// <summary>Number of folders read concurrently; 0 = automatic.</summary>
+    public int ScanParallelism { get; init; }
+
+    // Last view, restored on start.
+    public ChartView ChartView { get; init; } = ChartView.Pie;
+
+    public bool UseAllocatedSize { get; init; } = true;
+
+    public TreemapColorMode TreemapColorMode { get; init; } = TreemapColorMode.Folder;
+
+    /// <summary>Value equality including the list contents (records compare lists by reference).</summary>
+    public bool Equals(AppSettings? other) =>
+        other is not null
+        && Theme == other.Theme
+        && PieOthersThresholdPercent == other.PieOthersThresholdPercent
+        && BarTopCount == other.BarTopCount
+        && ExcludedPaths.SequenceEqual(other.ExcludedPaths)
+        && ScanParallelism == other.ScanParallelism
+        && ChartView == other.ChartView
+        && UseAllocatedSize == other.UseAllocatedSize
+        && TreemapColorMode == other.TreemapColorMode;
+
+    public override int GetHashCode() => HashCode.Combine(Theme, PieOthersThresholdPercent, BarTopCount, ExcludedPaths.Count, ScanParallelism, ChartView, UseAllocatedSize, TreemapColorMode);
 }
 
 /// <summary>Loads and saves <see cref="AppSettings"/>.</summary>

@@ -129,6 +129,13 @@ public sealed partial class DirectoryTreeViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Rebuilds the visible rows after the tree changed (e.g. an item was deleted), keeping expanded folders.</summary>
+    public void Refresh(FileSystemNode? select)
+    {
+        var expanded = Rows.Where(r => r.IsExpanded).Select(r => r.Node).OfType<DirectoryNode>().ToHashSet();
+        Rebuild(expanded, select);
+    }
+
     /// <summary>Expands all ancestors of <paramref name="node"/> and selects its row.</summary>
     /// <returns>False if the node is not part of the loaded tree.</returns>
     public bool SelectNode(FileSystemNode node)

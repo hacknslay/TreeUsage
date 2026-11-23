@@ -5,10 +5,11 @@
         x:Class="TreeUsage.App.Views.OptionsWindow"
         x:DataType="vm:OptionsViewModel"
         Title="Options"
-        Width="460" SizeToContent="Height" CanResize="False"
+        Width="500" SizeToContent="Height" MaxHeight="820" CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource PanelAltBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
   <StackPanel Margin="20" Spacing="16">
     <TextBlock Text="APPEARANCE" FontSize="11" FontWeight="SemiBold" LetterSpacing="0.6"
                Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -47,7 +48,51 @@
       <TextBlock Text="The largest entries get their own bar; the rest is combined into &quot;Others&quot;."
                  TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
     </StackPanel>
+    <TextBlock Text="SCAN" FontSize="11" FontWeight="SemiBold" LetterSpacing="0.6"
+               Foreground="{DynamicResource TextSecondaryBrush}" />
+    <StackPanel Spacing="6">
+      <Label Content="Folders read in parallel (0 = automatic)" Target="ParallelismBox" Padding="0" />
+      <NumericUpDown x:Name="ParallelismBox" HorizontalAlignment="Left" Width="160"
+                     Value="{Binding ScanParallelism}" Minimum="0" Maximum="32" Increment="1" FormatString="0" />
+      <TextBlock Text="Lower values can be faster on hard disks and network shares. Applies to the next scan."
+                 TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+    </StackPanel>
+    <StackPanel Spacing="6">
+      <Label Content="Excluded folders" Target="ExcludedPathBox" Padding="0" />
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBox x:Name="ExcludedPathBox" Text="{Binding NewExcludedPath}" Watermark="/path/to/folder">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding AddExcludedPathCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button Grid.Column="1" Content="Browse..." Margin="6,0,0,0" Click="OnBrowseExcludedClick" />
+        <Button Grid.Column="2" x:Name="AddExcludedButton" Content="Add" Margin="6,0,0,0"
+                Command="{Binding AddExcludedPathCommand}" />
+      </Grid>
+      <TextBlock Text="{Binding ExcludedPathError}" IsVisible="{Binding ExcludedPathError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                 FontSize="12" Foreground="{DynamicResource WarningBrush}" />
+      <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1"
+              CornerRadius="6" Padding="4" MinHeight="40" MaxHeight="160">
+        <ScrollViewer>
+          <ItemsControl x:Name="ExcludedList" ItemsSource="{Binding ExcludedPaths}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Grid ColumnDefinitions="*,Auto" Margin="6,2">
+                  <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <Button Grid.Column="1" Content="Remove" Padding="8,2" FontSize="12"
+                          Command="{Binding $parent[Window].((vm:OptionsViewModel)DataContext).RemoveExcludedPathCommand}"
+                          CommandParameter="{Binding}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Border>
+      <TextBlock Text="{Binding DefaultExcludedPathsText}" TextWrapping="Wrap" FontSize="12"
+                 Foreground="{DynamicResource TextSecondaryBrush}" />
+    </StackPanel>
     <Button Content="Close" HorizontalAlignment="Right" MinWidth="80" IsDefault="True" IsCancel="True"
             Click="OnCloseClick" />
   </StackPanel>
+  </ScrollViewer>
 </Window>

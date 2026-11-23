@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TreeUsage.App.ViewModels"
+        x:Class="TreeUsage.App.Views.ConfirmDeleteWindow"
+        x:DataType="vm:DeleteRequest"
+        Title="Move to trash"
+        Width="480" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource PanelAltBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+  <StackPanel Margin="20" Spacing="14">
+    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1"
+            CornerRadius="6" Padding="12,10">
+      <StackPanel Spacing="4">
+        <TextBlock x:Name="PathText" Text="{Binding Path}" TextWrapping="Wrap" FontSize="12" />
+        <TextBlock Text="{Binding Details}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+      </StackPanel>
+    </Border>
+    <TextBlock Text="The item is moved to the trash and can be restored from there with your file manager."
+               TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="CancelButton" Content="Cancel" MinWidth="90" IsDefault="True" IsCancel="True" Click="OnCancelClick" />
+      <Button x:Name="ConfirmButton" Classes="accent" Content="Move to trash" MinWidth="120" Click="OnConfirmClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

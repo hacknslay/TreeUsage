@@ -147,6 +147,9 @@ public sealed class TreemapChart : Control
         set => SetValue(TipForegroundProperty, value);
     }
 
+    /// <summary>Pixel scale for the cached tiles; set by the PNG export to render at export resolution.</summary>
+    internal double? RenderScaleOverride { get; set; }
+
     /// <summary>Bounds of the in-chart tooltip in the last render, or null if none was shown.</summary>
     internal Rect? LastTipBounds { get; private set; }
 
@@ -196,7 +199,7 @@ public sealed class TreemapChart : Control
             return;
         }
 
-        var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        var scale = RenderScaleOverride ?? TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         if (_dirty || _bitmap is null || _renderedSize != size || Math.Abs(_renderedScale - scale) > 0.001)
         {
             RenderBitmap(size, scale);
@@ -468,10 +471,9 @@ public sealed class TreemapChart : Control
         text.MaxTextHeight = o.HeaderHeight;
         text.Trimming = TextTrimming.CharacterEllipsis;
 
-        using (ctx.PushClip(new Rect(rect.X, rect.Y, rect.Width, o.Padding + o.HeaderHeight)))
-        {
-            ctx.DrawText(text, new Point(rect.X + 4, rect.Y + o.Padding));
-        }
+        // No PushClip: inside a scaled RenderTargetBitmap (export) the clip was applied in pixels and hid
+        // labels away from the origin. MaxTextWidth/MaxTextHeight with trimming keep the text in its strip.
+        ctx.DrawText(text, new Point(rect.X + 4, rect.Y + o.Padding));
     }
 
     private static Rect ToRect(LayoutRect r) => new(r.X, r.Y, r.Width, r.Height);

@@ -31,6 +31,11 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 - Layout: schlanke Toolbar (kein Ribbon), Verzeichnisbaum links mit Größe/Balken/Prozent, Laufwerksliste unten links, Diagramm rechts
 - Tabs: Chart, Details, Extensions, Users, Age of Files, Top Files, History
 - Dateien/Ordner löschen: nur in den Papierkorb, mit Bestätigungsdialog, Systempfade gesperrt
+  - Pfadprüfung über `DeletionGuard` (Core) mit `PlatformProtectedPaths`: Wurzeln, Scan-Wurzel, `/home`, Home-Ordner, Systembäume (`/usr`, `/etc`, `/var`, … bzw. `C:\Windows`, Program Files, ProgramData) gesperrt.
+  - Linux: eigene Freedesktop-Trash-Umsetzung (`FreedesktopTrash`), nie über Dateisystemgrenzen kopieren. Windows: `SHFileOperationW` mit `FOF_ALLOWUNDO | FOF_WANTNUKEWARNING` (scheitert statt endgültig zu löschen).
+  - Tests dürfen nie den echten Papierkorb des Benutzers verwenden (Fake-`ITrashEnvironment` bzw. eigener Trash im Temp-Ordner).
+- Navigation: Zurück/Vor/Hoch über `NavigationHistory` (Alt+←/→/↑). Export: sichtbares Diagramm als PNG (2x).
+- Bekannte Avalonia-Fallen beim Rendern in `RenderTargetBitmap` mit DPI ≠ 96: `DrawImage`-Quellrechteck ist in Pixeln (`TreemapChart.DrawBitmap` nutzen), `PushClip` wird in Pixeln angewendet (in Bitmaps nicht clippen), Text im Bitmap kann auf dem Desktop verrutschen (Text direkt im `Render` zeichnen). Headless-Tests laufen mit Skalierung 1 und sehen das nicht.
 - Scan: zuerst normaler paralleler Scan; Windows-MFT-Direktzugriff erst in einer späteren Phase
 - Referenz-UI: `TreeUsage_UI.png` (im Claude-Projekt „Software TreeUsage"), Nachbau nur sinngemäß
 
@@ -58,7 +63,7 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 - M3 Pie Chart (Others, Free Space, Drilldown per Klick)
 - M4 Bar Chart (Top-N pro Ebene)
 - M5 Treemap (SkiaSharp, Hover-Tooltip, Drilldown, Farbe nach Ordner oder Dateityp)
-- M6 Komfort: Zurück/Vor/Hoch, Zoom, Export (PNG), Einstellungen (Optionsdialog + Settings-Store existieren bereits, bisher nur Theme), Löschen (Papierkorb)
+- M6 Komfort: Zurück/Vor/Hoch, Export (PNG), Einstellungen (ausgeschlossene Ordner, Scan-Parallelität, Ansicht merken), Löschen (Papierkorb). Zoom wurde gestrichen.
 - M7 Tabs: Details, Extensions, Users, Age of Files, Top Files
 - M8 History mit SQLite (Scans speichern und vergleichen)
 - M9 Härtung, Windows-Installer, `.deb`, Doku
