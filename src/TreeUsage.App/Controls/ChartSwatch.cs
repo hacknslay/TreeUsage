@@ -8,10 +8,10 @@ namespace TreeUsage.App.Controls;
 /// <summary>Small color square for a chart legend entry; follows theme changes.</summary>
 public sealed class ChartSwatch : Control
 {
-    public static readonly StyledProperty<PieSliceViewModel?> SliceProperty =
-        AvaloniaProperty.Register<ChartSwatch, PieSliceViewModel?>(nameof(Slice));
+    public static readonly StyledProperty<IChartColored?> ItemProperty =
+        AvaloniaProperty.Register<ChartSwatch, IChartColored?>(nameof(Item));
 
-    static ChartSwatch() => AffectsRender<ChartSwatch>(SliceProperty);
+    static ChartSwatch() => AffectsRender<ChartSwatch>(ItemProperty);
 
     public ChartSwatch()
     {
@@ -19,17 +19,17 @@ public sealed class ChartSwatch : Control
         ActualThemeVariantChanged += (_, _) => InvalidateVisual();
     }
 
-    public PieSliceViewModel? Slice
+    public IChartColored? Item
     {
-        get => GetValue(SliceProperty);
-        set => SetValue(SliceProperty, value);
+        get => GetValue(ItemProperty);
+        set => SetValue(ItemProperty, value);
     }
 
     public override void Render(DrawingContext context)
     {
-        if (Slice is { } slice)
+        if (Item is { } item)
         {
-            context.DrawRectangle(ChartBrushes.Get(this, slice), null, new Rect(Bounds.Size), 3, 3);
+            context.DrawRectangle(ChartBrushes.Get(this, item), null, new Rect(Bounds.Size), 3, 3);
         }
     }
 }

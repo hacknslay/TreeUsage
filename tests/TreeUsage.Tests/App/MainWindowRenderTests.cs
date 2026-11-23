@@ -183,4 +183,36 @@ public class MainWindowRenderTests
         scrollViewer.Offset.Y.Should().BeApproximately(offsetBefore, 1);
         window.Close();
     }
+
+    /// <summary>Renders the bar view (TestResults/main-window-bar.png) for visual review.</summary>
+    [AvaloniaFact]
+    public async Task Bar_view_renders_bars_and_hides_pie()
+    {
+        var vm = new MainWindowViewModel(
+            new DiskScanner(TestTrees.CreateFileSystem(), new TestTrees.BlockSizeProvider(4096)),
+            new TestTrees.FakeDriveProvider(),
+            new ScanOptions())
+        {
+            Path = TestTrees.Root,
+        };
+        var window = new MainWindow { DataContext = vm };
+        window.Show();
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        var barButton = window.FindControl<RadioButton>("BarViewButton")!;
+        barButton.IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        vm.ChartView.Should().Be(ChartView.Bar);
+        window.FindControl<Control>("Pie")!.IsEffectivelyVisible.Should().BeFalse();
+        var barList = window.FindControl<ItemsControl>("BarList")!;
+        barList.IsEffectivelyVisible.Should().BeTrue();
+        barList.ItemCount.Should().Be(3);
+
+        using var frame = window.CaptureRenderedFrame();
+        var dir = Path.Combine(AppContext.BaseDirectory, "TestResults");
+        Directory.CreateDirectory(dir);
+        frame!.Save(Path.Combine(dir, "main-window-bar.png"));
+        window.Close();
+    }
 }

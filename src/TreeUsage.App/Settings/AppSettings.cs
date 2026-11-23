@@ -9,6 +9,9 @@ public sealed record AppSettings
 
     /// <summary>Pie slices smaller than this share of the total (in percent) are grouped into "Others".</summary>
     public decimal PieOthersThresholdPercent { get; init; } = ChartSettings.DefaultOthersThresholdPercent;
+
+    /// <summary>Number of individual bars in the bar chart.</summary>
+    public int BarTopCount { get; init; } = ChartSettings.DefaultBarTopCount;
 }
 
 /// <summary>Loads and saves <see cref="AppSettings"/>.</summary>

@@ -19,12 +19,16 @@ public sealed partial class OptionsViewModel : ViewModelBase
     [ObservableProperty]
     private decimal? _pieOthersThresholdPercent;
 
+    [ObservableProperty]
+    private decimal? _barTopCount;
+
     public OptionsViewModel(ThemeService themeService, ChartSettings? chartSettings = null, ISettingsStore? store = null)
     {
         _themeService = themeService;
         _store = store;
         ChartSettings = chartSettings ?? new ChartSettings();
         _pieOthersThresholdPercent = ChartSettings.OthersThresholdPercent;
+        _barTopCount = ChartSettings.BarTopCount;
         Themes =
         [
             new ThemeOption(
@@ -50,6 +54,18 @@ public sealed partial class OptionsViewModel : ViewModelBase
 
         ChartSettings.OthersThresholdPercent = percent;
         _store?.Save(_store.Load() with { PieOthersThresholdPercent = percent });
+    }
+
+    partial void OnBarTopCountChanged(decimal? value)
+    {
+        var count = ChartSettings.ClampBarTopCount((int)Math.Round(value ?? ChartSettings.DefaultBarTopCount));
+        if (count == ChartSettings.BarTopCount)
+        {
+            return;
+        }
+
+        ChartSettings.BarTopCount = count;
+        _store?.Save(_store.Load() with { BarTopCount = count });
     }
 
     partial void OnSelectedThemeChanged(ThemeOption value) => _themeService.SetTheme(value.Theme);

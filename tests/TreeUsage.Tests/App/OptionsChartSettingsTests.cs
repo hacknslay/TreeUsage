@@ -48,6 +48,23 @@ public class OptionsChartSettingsTests
             .OthersThresholdPercent.Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData(20, 20)]
+    [InlineData(1, 5)]
+    [InlineData(500, 50)]
+    public void Bar_count_is_clamped_applied_and_saved(decimal input, int expected)
+    {
+        var store = new MemoryStore();
+        var chartSettings = new ChartSettings();
+        var vm = new OptionsViewModel(new ThemeService(store), chartSettings, store);
+
+        vm.BarTopCount = input;
+
+        chartSettings.BarTopCount.Should().Be(expected);
+        store.Settings.BarTopCount.Should().Be(expected);
+        ChartSettings.FromAppSettings(new AppSettings { BarTopCount = (int)input }).BarTopCount.Should().Be(expected);
+    }
+
     [AvaloniaFact]
     public void Options_window_binds_threshold_box()
     {
