@@ -18,6 +18,9 @@
   </Window.KeyBindings>
 
   <Window.Resources>
+    <!-- One text size for all lists and tables (tree, data grids, legends); headers like the tree header -->
+    <x:Double x:Key="ListFontSize">14</x:Double>
+    <x:Double x:Key="HeaderFontSize">11</x:Double>
     <StreamGeometry x:Key="FolderIcon">M2,4 C2,3.45 2.45,3 3,3 L7,3 L9,5 L17,5 C17.55,5 18,5.45 18,6 L18,15 C18,15.55 17.55,16 17,16 L3,16 C2.45,16 2,15.55 2,15 Z</StreamGeometry>
     <StreamGeometry x:Key="FileIcon">M5,2 L12,2 L16,6 L16,17 C16,17.55 15.55,18 15,18 L5,18 C4.45,18 4,17.55 4,17 L4,3 C4,2.45 4.45,2 5,2 Z M12,2 L12,6 L16,6</StreamGeometry>
     <StreamGeometry x:Key="ChevronIcon">M0,0 L5,4.5 L0,9 Z</StreamGeometry>
@@ -39,7 +42,7 @@
     </Style>
     <Style Selector="TextBlock.header">
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontSize" Value="{StaticResource HeaderFontSize}" />
       <Setter Property="LetterSpacing" Value="0.6" />
       <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -60,6 +63,7 @@
       <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="ListBox.tree ListBoxItem">
+      <Setter Property="FontSize" Value="{StaticResource ListFontSize}" />
       <Setter Property="Padding" Value="6,0" />
       <Setter Property="MinHeight" Value="26" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -169,12 +173,20 @@
       <Setter Property="GridLinesVisibility" Value="Horizontal" />
       <Setter Property="HeadersVisibility" Value="Column" />
       <Setter Property="RowHeight" Value="28" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{StaticResource ListFontSize}" />
+    </Style>
+    <!-- The DataGrid theme sets 15 px on cells; use the list size like the tree. -->
+    <Style Selector="DataGridCell">
+      <Setter Property="FontSize" Value="{StaticResource ListFontSize}" />
     </Style>
     <Style Selector="DataGridColumnHeader">
-      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontSize" Value="{StaticResource HeaderFontSize}" />
       <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
       <Setter Property="Padding" Value="8,6" />
+    </Style>
+    <Style Selector="DataGridColumnHeader TextBlock">
+      <Setter Property="LetterSpacing" Value="0.6" />
     </Style>
     <Style Selector="Border.stat">
       <Setter Property="Background" Value="{DynamicResource CardBrush}" />
@@ -416,7 +428,7 @@
                 <!-- Bar view -->
                 <Grid x:Name="BarView" Grid.Row="1" Grid.RowSpan="2" RowDefinitions="Auto,*" Margin="0,12,0,0" IsVisible="{Binding IsBarView}">
                   <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding Bar.Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Bar.Title}" FontSize="{StaticResource ListFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     <TextBlock Classes="secondary" Text="{Binding Bar.Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                   <Border Grid.Row="1" Margin="0,12,0,0" VerticalAlignment="Top" Background="{DynamicResource CardBrush}"
@@ -465,7 +477,7 @@
                       </StackPanel>
                     </Border>
                     <StackPanel Spacing="2">
-                      <TextBlock Text="{Binding Treemap.Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Treemap.Title}" FontSize="{StaticResource ListFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                       <TextBlock Classes="secondary" Text="{Binding Treemap.Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                   </DockPanel>
@@ -507,7 +519,7 @@
 
           <TabItem Header="Details">
             <Grid RowDefinitions="Auto,Auto,*" Margin="4,12,4,0">
-              <TextBlock Text="{Binding Details.Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding Details.Title}" FontSize="{StaticResource ListFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
               <ItemsControl Grid.Row="1" x:Name="DetailsSummary" ItemsSource="{Binding Details.Summary}" Margin="0,10,0,10">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
@@ -527,7 +539,7 @@
               </ItemsControl>
               <DataGrid Grid.Row="2" x:Name="DetailsGrid" ItemsSource="{Binding Details.Rows}" DoubleTapped="OnDetailsDoubleTapped">
                 <DataGrid.Columns>
-                  <DataGridTemplateColumn Header="Name" Width="2*" MinWidth="140" SortMemberPath="Name">
+                  <DataGridTemplateColumn Header="NAME" Width="2*" MinWidth="140" SortMemberPath="Name">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate x:DataType="tabs:DetailsRow">
                         <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,0" VerticalAlignment="Center">
@@ -540,7 +552,7 @@
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
-                  <DataGridTemplateColumn Header="Size" Width="90" MinWidth="90" SortMemberPath="Value">
+                  <DataGridTemplateColumn Header="SIZE" Width="90" MinWidth="90" SortMemberPath="Value">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate x:DataType="tabs:DetailsRow">
                         <TextBlock Text="{Binding ValueText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -554,21 +566,21 @@
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
-                  <DataGridTemplateColumn Header="Files" Width="80" MinWidth="80" SortMemberPath="Files">
+                  <DataGridTemplateColumn Header="FILES" Width="80" MinWidth="80" SortMemberPath="Files">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate x:DataType="tabs:DetailsRow">
                         <TextBlock Text="{Binding FilesText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" Classes="secondary" TextTrimming="CharacterEllipsis" />
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
-                  <DataGridTemplateColumn Header="Folders" Width="88" MinWidth="88" SortMemberPath="Folders">
+                  <DataGridTemplateColumn Header="FOLDERS" Width="88" MinWidth="88" SortMemberPath="Folders">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate x:DataType="tabs:DetailsRow">
                         <TextBlock Text="{Binding FoldersText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" Classes="secondary" TextTrimming="CharacterEllipsis" />
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
-                  <DataGridTemplateColumn Header="Modified" Width="144" MinWidth="144" SortMemberPath="Modified">
+                  <DataGridTemplateColumn Header="MODIFIED" Width="144" MinWidth="144" SortMemberPath="Modified">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate x:DataType="tabs:DetailsRow">
                         <TextBlock Text="{Binding ModifiedText}" Margin="8,0" VerticalAlignment="Center" Classes="secondary" TextTrimming="CharacterEllipsis" />
@@ -583,7 +595,7 @@
           <TabItem Header="Extensions">
             <DataGrid x:Name="ExtensionsGrid" ItemsSource="{Binding Extensions.Rows}" Margin="4,12,4,0">
               <DataGrid.Columns>
-                <DataGridTemplateColumn Header="Extension" Width="*" MinWidth="120" SortMemberPath="Extension">
+                <DataGridTemplateColumn Header="EXTENSION" Width="*" MinWidth="120" SortMemberPath="Extension">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate x:DataType="tabs:ExtensionRow">
                       <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center">
@@ -593,21 +605,21 @@
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Files" Width="80" MinWidth="80" SortMemberPath="Files">
+                <DataGridTemplateColumn Header="FILES" Width="80" MinWidth="80" SortMemberPath="Files">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate x:DataType="tabs:ExtensionRow">
                       <TextBlock Text="{Binding FilesText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" Classes="secondary" />
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Size" Width="90" MinWidth="90" SortMemberPath="Value">
+                <DataGridTemplateColumn Header="SIZE" Width="90" MinWidth="90" SortMemberPath="Value">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate x:DataType="tabs:ExtensionRow">
                       <TextBlock Text="{Binding ValueText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Share" Width="150" MinWidth="150" SortMemberPath="Percent">
+                <DataGridTemplateColumn Header="SHARE" Width="150" MinWidth="150" SortMemberPath="Percent">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate x:DataType="tabs:ExtensionRow">
                       <Grid ColumnDefinitions="*,56" Margin="8,0" VerticalAlignment="Center">
@@ -654,28 +666,28 @@
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Name" Width="2*" MinWidth="140" SortMemberPath="Name">
+                <DataGridTemplateColumn Header="NAME" Width="2*" MinWidth="140" SortMemberPath="Name">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate x:DataType="tabs:TopFileRow">
                       <TextBlock Text="{Binding Name}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Size" Width="90" MinWidth="90" SortMemberPath="Value">
+                <DataGridTemplateColumn Header="SIZE" Width="90" MinWidth="90" SortMemberPath="Value">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate x:DataType="tabs:TopFileRow">
                       <TextBlock Text="{Binding ValueText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Modified" Width="144" MinWidth="144" SortMemberPath="Modified">
+                <DataGridTemplateColumn Header="MODIFIED" Width="144" MinWidth="144" SortMemberPath="Modified">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate x:DataType="tabs:TopFileRow">
                       <TextBlock Text="{Binding ModifiedText}" Margin="8,0" VerticalAlignment="Center" Classes="secondary" TextTrimming="CharacterEllipsis" />
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Folder" Width="3*" MinWidth="140" SortMemberPath="Folder">
+                <DataGridTemplateColumn Header="FOLDER" Width="3*" MinWidth="140" SortMemberPath="Folder">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate x:DataType="tabs:TopFileRow">
                       <TextBlock Text="{Binding Folder}" Margin="8,0" VerticalAlignment="Center" Classes="secondary" TextTrimming="CharacterEllipsis" />

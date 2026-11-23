@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using TreeUsage.App.ViewModels;
 using TreeUsage.App.ViewModels.Tabs;
 using TreeUsage.App.Views;
@@ -195,6 +196,44 @@ public class AnalysisTabsTests
     private sealed class AlwaysConfirm : IDeleteConfirmation
     {
         public Task<bool> ConfirmAsync(DeleteRequest request) => Task.FromResult(true);
+    }
+
+    /// <summary>Regression: table cells used the DataGrid theme's 15 px instead of the tree's text size.</summary>
+    [AvaloniaFact]
+    public async Task Tables_use_the_same_text_sizes_as_the_tree()
+    {
+        var vm = await ScanAsync();
+        var window = new MainWindow { DataContext = vm };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var treeText = window.FindControl<ListBox>("TreeList")!.GetVisualDescendants().OfType<TextBlock>().First();
+        var treeHeader = window.FindControl<Grid>("TreeHeader")!.GetVisualDescendants().OfType<TextBlock>().First();
+
+        foreach (var tab in new[] { InfoTab.Details, InfoTab.Extensions, InfoTab.TopFiles, InfoTab.Age })
+        {
+            vm.SelectedTab = tab;
+            Dispatcher.UIThread.RunJobs();
+            await Task.WhenAll(vm.Details.Completion, vm.Extensions.Completion, vm.Age.Completion, vm.TopFiles.Completion);
+            Dispatcher.UIThread.RunJobs();
+
+            var texts = window.FindControl<TabControl>("InfoTabs")!.GetVisualDescendants().OfType<TextBlock>()
+                .Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text)).ToList();
+            var cells = texts.Where(t => t.FindAncestorOfType<DataGridCell>() is not null).ToList();
+            var headers = texts.Where(t => t.FindAncestorOfType<DataGridColumnHeader>() is not null).ToList();
+
+            if (tab == InfoTab.Age)
+            {
+                // No table here: the age list itself must use the tree's text size.
+                window.FindControl<ItemsControl>("AgeList")!.GetVisualDescendants().OfType<TextBlock>()
+                    .Should().NotBeEmpty().And.OnlyContain(t => t.FontSize == treeText.FontSize);
+                continue;
+            }
+
+            cells.Should().NotBeEmpty().And.OnlyContain(t => t.FontSize == treeText.FontSize, $"cells in {tab}");
+            headers.Should().NotBeEmpty().And.OnlyContain(t => t.FontSize == treeHeader.FontSize && !t.Text!.Any(char.IsLower), $"headers in {tab}");
+        }
+
+        window.Close();
     }
 
     [AvaloniaTheory]
