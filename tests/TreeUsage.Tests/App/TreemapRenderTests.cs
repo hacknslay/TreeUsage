@@ -3,6 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using System.Runtime.InteropServices;
 using Avalonia.Threading;
 using TreeUsage.App.Controls;
 using TreeUsage.App.ViewModels;
@@ -93,5 +96,51 @@ public class TreemapRenderTests
         hit.Should().BeSameAs(file);
         TreemapLayout.HitTest(chart.Cells, -5, -5).Should().BeNull();
         window.Close();
+    }
+
+    private static Color PixelAt(Bitmap bitmap, int x, int y)
+    {
+        var buffer = Marshal.AllocHGlobal(4);
+        try
+        {
+            bitmap.CopyPixels(new PixelRect(x, y, 1, 1), buffer, 4, 4);
+            var bytes = new byte[4];
+            Marshal.Copy(buffer, bytes, 0, 4);
+            return Color.FromArgb(bytes[3], bytes[2], bytes[1], bytes[0]); // BGRA
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    /// <summary>
+    /// Regression: with display scaling the cached tile bitmap was drawn magnified (only its top-left part was
+    /// visible), which cut off tiles and shifted folder labels.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(1.0)]
+    [InlineData(1.25)]
+    [InlineData(2.0)]
+    public void Scaled_bitmap_is_drawn_completely(double scale)
+    {
+        var size = new Size(300, 100);
+        using var source = new RenderTargetBitmap(
+            new PixelSize((int)Math.Ceiling(size.Width * scale), (int)Math.Ceiling(size.Height * scale)),
+            new Vector(96 * scale, 96 * scale));
+        using (var ctx = source.CreateDrawingContext())
+        {
+            ctx.FillRectangle(Brushes.White, new Rect(size));
+            ctx.FillRectangle(Brushes.Red, new Rect(250, 80, 50, 20)); // bottom-right corner
+        }
+
+        using var target = new RenderTargetBitmap(new PixelSize(300, 100));
+        using (var ctx = target.CreateDrawingContext())
+        {
+            TreemapChart.DrawBitmap(ctx, source, size);
+        }
+
+        PixelAt(target, 290, 95).Should().Be(Colors.Red, "the bottom-right corner must be visible");
+        PixelAt(target, 240, 70).Should().Be(Colors.White, "content must not be magnified");
     }
 }

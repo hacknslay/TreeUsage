@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -39,7 +40,12 @@ public sealed class TreemapChart : Control
     public static readonly StyledProperty<IBrush?> HoverBrushProperty =
         AvaloniaProperty.Register<TreemapChart, IBrush?>(nameof(HoverBrush));
 
-    private static readonly TreemapOptions LayoutOptions = new()
+    private const double LabelFontSize = 10.5;
+
+    /// <summary>Opacity of the tile color used to tint folder areas (so skipped tiny files are not blank).</summary>
+    private const double FolderTintOpacity = 0.28;
+
+    private TreemapOptions _layoutOptions = new()
     {
         MinCellSize = 3,
         Padding = 2,
@@ -47,8 +53,6 @@ public sealed class TreemapChart : Control
         MinHeaderCellSize = 60,
         MaxCells = 40_000,
     };
-
-    private static readonly Typeface LabelTypeface = new("Inter", FontStyle.Normal, FontWeight.SemiBold);
 
     private IReadOnlyList<TreemapCell<FileSystemNode>> _cells = [];
     private RenderTargetBitmap? _bitmap;
@@ -162,7 +166,7 @@ public sealed class TreemapChart : Control
 
         if (_bitmap is not null)
         {
-            context.DrawImage(_bitmap, new Rect(size));
+            DrawBitmap(context, _bitmap, size);
         }
 
         if (_hovered is { } hovered && HoverBrush is { } hover)
@@ -221,6 +225,30 @@ public sealed class TreemapChart : Control
         }
     }
 
+    /// <summary>
+    /// Draws a (possibly high-DPI) bitmap so that it fills <paramref name="size"/>.
+    /// Avalonia interprets the source rectangle of DrawImage in pixels, so it must be the pixel size,
+    /// not <see cref="Bitmap.Size"/> (which is in device independent units).
+    /// </summary>
+    internal static void DrawBitmap(DrawingContext context, Bitmap bitmap, Size size) =>
+        context.DrawImage(bitmap, new Rect(0, 0, bitmap.PixelSize.Width, bitmap.PixelSize.Height), new Rect(size));
+
+    private Typeface LabelTypeface => new(TextElement.GetFontFamily(this), FontStyle.Normal, FontWeight.SemiBold);
+
+    private FormattedText CreateLabel(string text, IBrush brush) =>
+        new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, LabelTypeface, LabelFontSize, brush);
+
+    private void UpdateLayoutOptions()
+    {
+        // Size the label strip from the real font metrics (fallback fonts can be taller).
+        var lineHeight = CreateLabel("Ag", Brushes.Black).Height;
+        var headerHeight = Math.Ceiling(lineHeight) + 2;
+        if (Math.Abs(headerHeight - _layoutOptions.HeaderHeight) > 0.1)
+        {
+            _layoutOptions = _layoutOptions with { HeaderHeight = headerHeight };
+        }
+    }
+
     private void Invalidate()
     {
         _dirty = true;
@@ -237,13 +265,14 @@ public sealed class TreemapChart : Control
 
         var chart = Chart;
         var size = Bounds.Size;
+        UpdateLayoutOptions();
         _cells = chart?.Directory is { } root && size.Width >= 1 && size.Height >= 1
             ? TreemapLayout.LayoutNested<FileSystemNode>(
                 root,
                 chart.ValueOf,
                 n => n is DirectoryNode d ? d.Children : [],
                 new LayoutRect(0, 0, size.Width, size.Height),
-                LayoutOptions)
+                _layoutOptions)
             : [];
         _renderedSize = size;
     }
@@ -276,50 +305,56 @@ public sealed class TreemapChart : Control
 
         var gap = GapBrush is { } g ? new Pen(g, 1) : null;
         var brushes = new Dictionary<(ChartColorKind, int), IBrush>();
+        var tints = new Dictionary<(ChartColorKind, int), IBrush>();
         foreach (var cell in _cells)
         {
             var rect = ToRect(cell.Rect);
-            if (cell.HasVisibleChildren)
-            {
-                ctx.DrawRectangle(FrameBrush, gap, rect);
-                DrawLabel(ctx, cell, rect);
-                continue;
-            }
-
             var color = chart.ColorOf(cell.Item, cell.TopLevelIndex);
-            if (!brushes.TryGetValue((color.ColorKind, color.ColorIndex), out var brush))
+            var key = (color.ColorKind, color.ColorIndex);
+            if (!brushes.TryGetValue(key, out var brush))
             {
                 brush = ChartBrushes.Get(this, color);
-                brushes[(color.ColorKind, color.ColorIndex)] = brush;
+                brushes[key] = brush;
+                tints[key] = brush is ISolidColorBrush solid ? new SolidColorBrush(solid.Color, FolderTintOpacity) : brush;
+            }
+
+            if (cell.HasVisibleChildren)
+            {
+                // Folder: neutral frame with label strip, content area tinted in the folder's color.
+                ctx.DrawRectangle(FrameBrush, gap, rect);
+                var content = ToRect(ContentArea(cell.Rect));
+                ctx.FillRectangle(tints[key], content);
+                DrawLabel(ctx, cell, rect);
+                continue;
             }
 
             ctx.DrawRectangle(brush, gap, rect);
         }
     }
 
+    private LayoutRect ContentArea(LayoutRect rect)
+    {
+        var o = _layoutOptions;
+        var hasHeader = rect.Width >= o.MinHeaderCellSize && rect.Height >= o.MinHeaderCellSize;
+        return rect.Deflate(o.Padding, o.Padding + (hasHeader ? o.HeaderHeight : 0), o.Padding, o.Padding);
+    }
+
     private void DrawLabel(DrawingContext ctx, TreemapCell<FileSystemNode> cell, Rect rect)
     {
-        if (LabelBrush is null || rect.Width < LayoutOptions.MinHeaderCellSize || rect.Height < LayoutOptions.MinHeaderCellSize)
+        var o = _layoutOptions;
+        if (LabelBrush is not { } brush || rect.Width < o.MinHeaderCellSize || rect.Height < o.MinHeaderCellSize)
         {
             return;
         }
 
-        var text = new FormattedText(
-            cell.Item.Name,
-            CultureInfo.CurrentCulture,
-            FlowDirection.LeftToRight,
-            LabelTypeface,
-            10.5,
-            LabelBrush)
-        {
-            MaxTextWidth = Math.Max(1, rect.Width - 8),
-            MaxTextHeight = LayoutOptions.HeaderHeight,
-            Trimming = TextTrimming.CharacterEllipsis,
-        };
+        var text = CreateLabel(cell.Item.Name, brush);
+        text.MaxTextWidth = Math.Max(1, rect.Width - 8);
+        text.MaxTextHeight = o.HeaderHeight;
+        text.Trimming = TextTrimming.CharacterEllipsis;
 
-        using (ctx.PushClip(new Rect(rect.X, rect.Y, rect.Width, LayoutOptions.HeaderHeight + LayoutOptions.Padding)))
+        using (ctx.PushClip(new Rect(rect.X, rect.Y, rect.Width, o.Padding + o.HeaderHeight)))
         {
-            ctx.DrawText(text, new Point(rect.X + 4, rect.Y + 2));
+            ctx.DrawText(text, new Point(rect.X + 4, rect.Y + o.Padding));
         }
     }
 
