@@ -1,4 +1,7 @@
+using System.IO.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
+using TreeUsage.Core.Scanning;
+using TreeUsage.Platform;
 using TreeUsage.App.ViewModels;
 using TreeUsage.App.Views;
 
@@ -9,6 +12,11 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddTreeUsageServices(this IServiceCollection services)
     {
+        // Core and platform services
+        services.AddSingleton<IFileSystem, FileSystem>();
+        services.AddSingleton(_ => AllocatedSizeProviderFactory.CreateForCurrentPlatform());
+        services.AddSingleton<IDiskScanner, DiskScanner>();
+
         // View models
         services.AddSingleton<MainWindowViewModel>();
 
