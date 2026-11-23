@@ -98,6 +98,20 @@ public class TreemapRenderTests
         window.Close();
     }
 
+    [AvaloniaFact]
+    public async Task Large_folders_get_labels_inside_their_tile()
+    {
+        var (window, _, chart) = await ShowTreemapAsync();
+
+        var labels = chart.LabelCells.ToList();
+
+        labels.Select(c => c.Item.Name).Should().Contain(["videos", "photos", "projects"]);
+        labels.Should().Contain(c => c.Depth > 0, "nested folders are labeled too");
+        labels.Should().OnlyContain(c => c.HasVisibleChildren);
+        labels.Should().OnlyContain(c => c.Rect.Right <= chart.Bounds.Width + 0.5 && c.Rect.Bottom <= chart.Bounds.Height + 0.5);
+        window.Close();
+    }
+
     private static Color PixelAt(Bitmap bitmap, int x, int y)
     {
         var buffer = Marshal.AllocHGlobal(4);

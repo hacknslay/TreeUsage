@@ -169,6 +169,10 @@ public sealed class TreemapChart : Control
             DrawBitmap(context, _bitmap, size);
         }
 
+        // Labels are drawn directly, not into the cached bitmap: on scaled desktops text rendered into
+        // a RenderTargetBitmap ended up enlarged and shifted.
+        DrawLabels(context);
+
         if (_hovered is { } hovered && HoverBrush is { } hover)
         {
             context.DrawRectangle(null, new Pen(hover, 2), ToRect(hovered.Rect).Deflate(1));
@@ -324,7 +328,6 @@ public sealed class TreemapChart : Control
                 ctx.DrawRectangle(FrameBrush, gap, rect);
                 var content = ToRect(ContentArea(cell.Rect));
                 ctx.FillRectangle(tints[key], content);
-                DrawLabel(ctx, cell, rect);
                 continue;
             }
 
@@ -339,10 +342,27 @@ public sealed class TreemapChart : Control
         return rect.Deflate(o.Padding, o.Padding + (hasHeader ? o.HeaderHeight : 0), o.Padding, o.Padding);
     }
 
+    /// <summary>Folder cells that get a name label (large enough for a label strip).</summary>
+    internal IEnumerable<TreemapCell<FileSystemNode>> LabelCells => Cells.Where(c =>
+        c.HasVisibleChildren && c.Rect.Width >= _layoutOptions.MinHeaderCellSize && c.Rect.Height >= _layoutOptions.MinHeaderCellSize);
+
+    private void DrawLabels(DrawingContext ctx)
+    {
+        if (LabelBrush is null)
+        {
+            return;
+        }
+
+        foreach (var cell in LabelCells)
+        {
+            DrawLabel(ctx, cell, ToRect(cell.Rect));
+        }
+    }
+
     private void DrawLabel(DrawingContext ctx, TreemapCell<FileSystemNode> cell, Rect rect)
     {
         var o = _layoutOptions;
-        if (LabelBrush is not { } brush || rect.Width < o.MinHeaderCellSize || rect.Height < o.MinHeaderCellSize)
+        if (LabelBrush is not { } brush)
         {
             return;
         }
