@@ -128,6 +128,25 @@
     <Style Selector="Button.legend:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
     </Style>
+    <!-- Column resize grips in the tree header: a thin line, highlighted on hover -->
+    <Style Selector="Thumb.column-grip">
+      <Setter Property="Width" Value="9" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Margin" Value="-5,-4,0,-4" />
+      <Setter Property="Cursor" Value="SizeWestEast" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}">
+            <Border x:Name="PART_Line" Width="1" Margin="0,2" Background="{DynamicResource DividerBrush}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Thumb.column-grip:pointerover /template/ Border#PART_Line">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Width" Value="2" />
+    </Style>
     <Style Selector="GridSplitter">
       <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
     </Style>
@@ -183,15 +202,26 @@
           <RowDefinition Height="4" />
           <RowDefinition Height="200" MinHeight="70" />
         </Grid.RowDefinitions>
-        <!-- Tree header -->
+        <!-- Tree header; the grips resize the column to their right (Name takes the remaining width) -->
         <Border Grid.Row="0" Background="{DynamicResource PanelAltBrush}"
                 BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
-          <Grid ColumnDefinitions="*,90,110,64,90" Margin="14,8,20,8">
+          <Grid x:Name="TreeHeader" Margin="14,8,20,8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" MinWidth="80" />
+              <ColumnDefinition Width="{Binding Tree.Columns.SizeColumn}" />
+              <ColumnDefinition Width="{Binding Tree.Columns.BarColumn}" />
+              <ColumnDefinition Width="{Binding Tree.Columns.PercentColumn}" />
+              <ColumnDefinition Width="{Binding Tree.Columns.FilesColumn}" />
+            </Grid.ColumnDefinitions>
             <TextBlock Classes="header" Grid.Column="0" Text="NAME" />
             <TextBlock Classes="header" Grid.Column="1" Text="SIZE" HorizontalAlignment="Right" />
             <TextBlock Classes="header" Grid.Column="2" Text="" />
             <TextBlock Classes="header" Grid.Column="3" Text="% PARENT" HorizontalAlignment="Right" />
             <TextBlock Classes="header" Grid.Column="4" Text="FILES" HorizontalAlignment="Right" />
+            <Thumb Grid.Column="1" Classes="column-grip" Tag="0" DragDelta="OnColumnGripDelta" DragCompleted="OnColumnGripCompleted" />
+            <Thumb Grid.Column="2" Classes="column-grip" Tag="1" DragDelta="OnColumnGripDelta" DragCompleted="OnColumnGripCompleted" />
+            <Thumb Grid.Column="3" Classes="column-grip" Tag="2" DragDelta="OnColumnGripDelta" DragCompleted="OnColumnGripCompleted" />
+            <Thumb Grid.Column="4" Classes="column-grip" Tag="3" DragDelta="OnColumnGripDelta" DragCompleted="OnColumnGripCompleted" />
           </Grid>
         </Border>
 
@@ -207,25 +237,34 @@
           </ListBox.ContextMenu>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:TreeRowViewModel">
-              <Grid ColumnDefinitions="*,90,110,64,90" ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
-                  <Border Width="{Binding Indent}" />
-                  <Button Width="18" Height="18" Padding="0" Background="Transparent" BorderThickness="0"
-                          Command="{Binding ToggleCommand}" IsVisible="{Binding HasChildren}" Focusable="False">
+              <Grid ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" MinWidth="80" />
+                  <ColumnDefinition Width="{Binding Columns.SizeColumn}" />
+                  <ColumnDefinition Width="{Binding Columns.BarColumn}" />
+                  <ColumnDefinition Width="{Binding Columns.PercentColumn}" />
+                  <ColumnDefinition Width="{Binding Columns.FilesColumn}" />
+                </Grid.ColumnDefinitions>
+                <!-- Grid instead of StackPanel so the name gets the remaining width and is trimmed -->
+                <Grid Grid.Column="0" ColumnDefinitions="Auto,22,20,*" Margin="0,0,8,0">
+                  <Border Grid.Column="0" Width="{Binding Indent}" />
+                  <Button Grid.Column="1" Width="18" Height="18" Padding="0" Background="Transparent" BorderThickness="0"
+                          Command="{Binding ToggleCommand}" IsVisible="{Binding HasChildren}" Focusable="False"
+                          HorizontalAlignment="Left">
                     <Path Classes="chevron" Classes.expanded="{Binding IsExpanded}"
                           Data="{StaticResource ChevronIcon}" Fill="{DynamicResource TextMutedBrush}"
                           Width="5" Height="9" Stretch="Fill" />
                   </Button>
-                  <Border Width="18" IsVisible="{Binding !HasChildren}" />
-                  <Path Data="{StaticResource FolderIcon}" Fill="{DynamicResource FolderIconBrush}"
-                        Width="16" Height="14" Stretch="Uniform"
+                  <Path Grid.Column="2" Data="{StaticResource FolderIcon}" Fill="{DynamicResource FolderIconBrush}"
+                        Width="16" Height="14" Stretch="Uniform" HorizontalAlignment="Left"
                         IsVisible="{Binding IsDirectory}" VerticalAlignment="Center" />
-                  <Path Data="{StaticResource FileIcon}" Stroke="{DynamicResource TextMutedBrush}"
-                        StrokeThickness="1.2" Width="12" Height="14" Stretch="Uniform"
+                  <Path Grid.Column="2" Data="{StaticResource FileIcon}" Stroke="{DynamicResource TextMutedBrush}"
+                        StrokeThickness="1.2" Width="12" Height="14" Stretch="Uniform" HorizontalAlignment="Left"
                         IsVisible="{Binding !IsDirectory}" VerticalAlignment="Center" />
-                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                  <TextBlock Grid.Column="3" x:Name="RowName" Text="{Binding Name}" VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis"
                              Classes.error="{Binding HasError}" Classes.hardlink="{Binding IsHardlinkDuplicate}" />
-                </StackPanel>
+                </Grid>
                 <TextBlock Grid.Column="1" Text="{Binding SizeText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                 <ProgressBar Grid.Column="2" Classes="bar" Minimum="0" Maximum="100" Value="{Binding Percent}"
                              Margin="14,0,0,0" VerticalAlignment="Center" />

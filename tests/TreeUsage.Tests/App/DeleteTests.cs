@@ -76,7 +76,7 @@ public class DeleteTests
             r.IsDirectory && r.Name == "big" && r.Size == 9000 && r.FileCount == 3 && r.FolderCount == 1);
         trash.Trashed.Should().Equal(TestTrees.P("big"));
         vm.Tree.Rows.Select(r => r.Name).Should().Equal(TestTrees.Root, "small", "top.bin");
-        vm.Tree.SelectedRow!.Depth.Should().Be(0, "the parent is selected");
+        vm.Tree.SelectedRow!.Depth.Should().Be(0, "the row above (here the parent) is selected");
         vm.LastResult!.Root.Size.Should().Be(1500);
         vm.LastResult.Root.FileCount.Should().Be(2);
         vm.Pie.Slices.Select(s => s.Label).Should().Equal("small", "top.bin");
@@ -94,7 +94,7 @@ public class DeleteTests
 
         trash.Trashed.Should().Equal(TestTrees.P("big", "a.bin"));
         vm.Tree.Rows.Select(r => r.Name).Should().Contain(["sub", "b.bin"]).And.NotContain("a.bin");
-        vm.Tree.SelectedRow!.Name.Should().Be("big");
+        vm.Tree.SelectedRow!.Name.Should().Be("sub", "the row above the deleted file is selected");
         vm.Tree.Rows.Single(r => r.Name == "big").Value.Should().Be(6000);
     }
 
@@ -224,5 +224,17 @@ public class DeleteTests
         trash.Trashed.Should().Equal(TestTrees.P("small"));
         window.FindControl<MenuItem>("TrashMenuItem").Should().NotBeNull();
         window.Close();
+    }
+
+    [Fact]
+    public async Task After_deleting_the_row_above_is_selected()
+    {
+        var (vm, _, _) = await ScanAsync();
+        Select(vm, "top.bin"); // rows: /data, big, small, top.bin
+
+        await vm.DeleteCommand.ExecuteAsync(null);
+
+        vm.Tree.SelectedRow!.Name.Should().Be("small");
+        vm.Path.Should().Be(TestTrees.P("small"));
     }
 }

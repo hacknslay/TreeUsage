@@ -27,6 +27,9 @@ public sealed record AppSettings
 
     public TreemapColorMode TreemapColorMode { get; init; } = TreemapColorMode.Folder;
 
+    /// <summary>Widths of the tree columns Size, bar, % parent, Files (empty = defaults).</summary>
+    public IReadOnlyList<double> TreeColumnWidths { get; init; } = [];
+
     /// <summary>Value equality including the list contents (records compare lists by reference).</summary>
     public bool Equals(AppSettings? other) =>
         other is not null
@@ -37,7 +40,8 @@ public sealed record AppSettings
         && ScanParallelism == other.ScanParallelism
         && ChartView == other.ChartView
         && UseAllocatedSize == other.UseAllocatedSize
-        && TreemapColorMode == other.TreemapColorMode;
+        && TreemapColorMode == other.TreemapColorMode
+        && TreeColumnWidths.SequenceEqual(other.TreeColumnWidths);
 
     public override int GetHashCode() => HashCode.Combine(Theme, PieOthersThresholdPercent, BarTopCount, ExcludedPaths.Count, ScanParallelism, ChartView, UseAllocatedSize, TreemapColorMode);
 }
