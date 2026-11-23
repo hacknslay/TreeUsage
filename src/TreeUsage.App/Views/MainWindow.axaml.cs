@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using TreeUsage.App.Controls;
 using TreeUsage.App.ViewModels;
+using TreeUsage.App.ViewModels.Tabs;
 
 namespace TreeUsage.App.Views;
 
@@ -155,4 +156,20 @@ public partial class MainWindow : Window
     }
 
     private void OnColumnGripCompleted(object? sender, VectorEventArgs e) => ViewModel?.SaveColumnWidths();
+
+    private void OnDetailsDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (ViewModel is { } vm && sender is DataGrid { SelectedItem: DetailsRow row })
+        {
+            vm.Details.Open(row.Node);
+        }
+    }
+
+    private void OnTopFilesDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (ViewModel is { } vm && sender is DataGrid { SelectedItem: TopFileRow row })
+        {
+            vm.TopFiles.Open(row.File);
+        }
+    }
 }

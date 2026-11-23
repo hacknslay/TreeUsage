@@ -29,7 +29,8 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 ## Funktionsumfang
 - Ansichten: Pie Chart, Bar Chart, Treemap Chart (Wechsel ohne neuen Scan, alle lesen dasselbe Datenmodell)
 - Layout: schlanke Toolbar (kein Ribbon), Verzeichnisbaum links mit Größe/Balken/Prozent, Laufwerksliste unten links, Diagramm rechts
-- Tabs: Chart, Details, Extensions, Users, Age of Files, Top Files, History
+- Tabs: Chart, Details, Extensions, Age of Files, Top Files, History (Users-Tab gestrichen). Alle Tabs zeigen den im Baum gewählten Ordner; Berechnung nur für den sichtbaren Tab, im Hintergrund und abbrechbar (`AnalysisTabViewModel`), Auswertungen in `Core/Analysis/FileStatistics`.
+- Tabellen mit `Avalonia.Controls.DataGrid` (MIT, 11.3.13 – eigene Versionierung, letzte 11.x); Farben über `DataGrid…Brush`-Schlüssel in `ThemeResources`. Feste Spalten mit `MinWidth = Width`, sonst quetscht das DataGrid sie statt horizontal zu scrollen.
 - Dateien/Ordner löschen: nur in den Papierkorb, mit Bestätigungsdialog, Systempfade gesperrt
   - Pfadprüfung über `DeletionGuard` (Core) mit `PlatformProtectedPaths`: Wurzeln, Scan-Wurzel, `/home`, Home-Ordner, Systembäume (`/usr`, `/etc`, `/var`, … bzw. `C:\Windows`, Program Files, ProgramData) gesperrt.
   - Linux: eigene Freedesktop-Trash-Umsetzung (`FreedesktopTrash`), nie über Dateisystemgrenzen kopieren. Windows: `SHFileOperationW` mit `FOF_ALLOWUNDO | FOF_WANTNUKEWARNING` (scheitert statt endgültig zu löschen).
@@ -64,7 +65,7 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 - M4 Bar Chart (Top-N pro Ebene)
 - M5 Treemap (SkiaSharp, Hover-Tooltip, Drilldown, Farbe nach Ordner oder Dateityp)
 - M6 Komfort: Zurück/Vor/Hoch, Export (PNG), Einstellungen (ausgeschlossene Ordner, Scan-Parallelität, Ansicht merken), Löschen (Papierkorb). Zoom wurde gestrichen.
-- M7 Tabs: Details, Extensions, Users, Age of Files, Top Files
+- M7 Tabs: Details, Extensions, Age of Files, Top Files (Users gestrichen)
 - M8 History mit SQLite (Scans speichern und vergleichen)
 - M9 Härtung, Windows-Installer, `.deb`, Doku
 - Später: Windows-MFT-Turbo-Modus
