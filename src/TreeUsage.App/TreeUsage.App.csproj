@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TreeUsage.Core\TreeUsage.Core.csproj" />
+    <ProjectReference Include="..\TreeUsage.Platform\TreeUsage.Platform.csproj" />
+    <ProjectReference Include="..\TreeUsage.Charts\TreeUsage.Charts.csproj" />
+    <ProjectReference Include="..\TreeUsage.Data\TreeUsage.Data.csproj" />
+  </ItemGroup>
+</Project>

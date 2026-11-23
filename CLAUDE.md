@@ -1,0 +1,75 @@
+# TreeUsage
+
+Open-Source-Desktop-App (MIT), die die **Festplattenbelegung** visualisiert (wie TreeSize/WinDirStat).
+Läuft auf **Windows und Linux (Hauptziel: Debian)**. Entwicklung durch eine einzelne Person.
+Sprache: Kommunikation auf Deutsch, Code, Bezeichner, Kommentare und Commit-Messages auf Englisch.
+
+## Stack
+- .NET 8 (LTS), C# mit `Nullable` aktiviert, `TreatWarningsAsErrors`
+- UI: Avalonia UI, MVVM mit CommunityToolkit.Mvvm, DI über Microsoft.Extensions.DependencyInjection
+- Charts: Pie/Bar mit ScottPlot 5 (oder LiveCharts2), Treemap als eigenes SkiaSharp-Rendering (Squarified-Algorithmus)
+- Persistenz: SQLite (Microsoft.Data.Sqlite) für die History
+- Tests: xUnit, FluentAssertions, System.IO.Abstractions
+
+## Solution-Struktur
+```
+TreeUsage.sln
+src/
+  TreeUsage.Core      Modelle (DirectoryNode, FileNode, DriveModel, ScanResult), IDiskScanner, Aggregation. Keine UI- oder OS-Abhängigkeit.
+  TreeUsage.Platform  OS-spezifisch hinter Interfaces: Allocated Size, Laufwerke, Papierkorb/Löschen, Datei im Dateimanager öffnen.
+  TreeUsage.Charts    Layout-Logik ohne UI: PieLayout, BarLayout, TreemapLayout.
+  TreeUsage.Data      SQLite, History-Repository.
+  TreeUsage.App       Avalonia: Views, ViewModels, Toolbar.
+tests/
+  TreeUsage.Tests
+```
+Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nichts ab.
+
+## Funktionsumfang
+- Ansichten: Pie Chart, Bar Chart, Treemap Chart (Wechsel ohne neuen Scan, alle lesen dasselbe Datenmodell)
+- Layout: schlanke Toolbar (kein Ribbon), Verzeichnisbaum links mit Größe/Balken/Prozent, Laufwerksliste unten links, Diagramm rechts
+- Tabs: Chart, Details, Extensions, Users, Age of Files, Top Files, History
+- Dateien/Ordner löschen: nur in den Papierkorb, mit Bestätigungsdialog, Systempfade gesperrt
+- Scan: zuerst normaler paralleler Scan; Windows-MFT-Direktzugriff erst in einer späteren Phase
+- Referenz-UI: `TreeUsage_UI.png` (im Claude-Projekt „Software TreeUsage"), Nachbau nur sinngemäß
+
+## Fachliche Regeln
+- Es gibt `Size` (logisch) und `Allocated` (auf dem Datenträger belegt). Windows: GetCompressedFileSize/Clustergröße. Linux: `st_blocks * 512`.
+- Hardlinks nicht doppelt zählen. Symlinks, Junctions und Reparse Points nicht folgen (keine Endlosschleifen).
+- Gesperrte Ordner überspringen und im Ergebnis markieren, nie abstürzen.
+- Linux: Pseudo-Dateisysteme (`/proc`, `/sys`, `/dev`, `/run`) standardmäßig ausschließen.
+- Scanner: `async`, mit `CancellationToken` und `IProgress<T>`, begrenzte Parallelität, UI-Updates gebündelt (ca. alle 100 ms).
+- Pie: kleine Segmente zu „Others“ gruppieren, Schwellwert konfigurierbar. Freier Speicher als eigenes Segment.
+- Dateisystemzugriff im Core nur über `System.IO.Abstractions`, damit alles testbar ist.
+
+## Meilensteine (immer einzeln abarbeiten, je Meilenstein ein Commit/Branch)
+- M0 Setup: Solution, Git, `.gitignore`, MIT-`LICENSE`, `.editorconfig`, CI (GitHub Actions, Matrix Windows+Ubuntu), DI-Gerüst
+- M1 Scanner-Core: Modell, Scan mit Abbruch/Fortschritt, Size+Allocated, Hardlinks/Symlinks, Unit-Tests, kleiner CLI-Test
+- M2 UI-Grundgerüst: Hauptfenster, Laufwerksliste, Pfadleiste, Scan-Button, Baum mit Balken/Prozent
+- M3 Pie Chart (Others, Free Space, Drilldown per Klick)
+- M4 Bar Chart (Top-N pro Ebene)
+- M5 Treemap (SkiaSharp, Hover-Tooltip, Drilldown, Farbe nach Ordner oder Dateityp)
+- M6 Komfort: Zurück/Vor/Hoch, Zoom, Export (PNG), Einstellungen, Löschen (Papierkorb)
+- M7 Tabs: Details, Extensions, Users, Age of Files, Top Files
+- M8 History mit SQLite (Scans speichern und vergleichen)
+- M9 Härtung, Windows-Installer, `.deb`, Doku
+- Später: Windows-MFT-Turbo-Modus
+
+MVP = M0 bis M5.
+
+## Arbeitsweise
+- Vor größeren Änderungen kurz den Ansatz nennen, bei echten Alternativen nachfragen.
+- Nach jeder Änderung: `dotnet build` und `dotnet test` ausführen, Fehler beheben, bevor es weitergeht.
+- Neue Logik bekommt Unit-Tests (Aggregation, Treemap-Layout: Flächensumme/Seitenverhältnisse, Scanner mit Fake-Dateisystem).
+- Keine Plattformaufrufe (P/Invoke, `Mono.Posix`) außerhalb von `TreeUsage.Platform`.
+- Löschfunktionen nie ohne Bestätigung und nie ohne Pfadprüfung implementieren.
+- Kleine, thematisch saubere Commits (Conventional Commits, z. B. `feat(scanner): add allocated size on linux`).
+- Keine neuen NuGet-Pakete ohne kurze Begründung und Lizenzprüfung (nur MIT/Apache/BSD-kompatibel).
+
+## Befehle
+```
+dotnet restore
+dotnet build -c Release
+dotnet test
+dotnet run --project src/TreeUsage.App
+```
