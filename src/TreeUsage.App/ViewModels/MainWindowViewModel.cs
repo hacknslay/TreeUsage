@@ -103,6 +103,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             ChartView = settings.ChartView;
             UseAllocatedSize = settings.UseAllocatedSize;
             Treemap.ColorMode = settings.TreemapColorMode;
+            Tree.Columns.Apply(settings.TreeColumnWidths);
         }
         finally
         {
@@ -123,6 +124,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             ChartView = ChartView,
             UseAllocatedSize = UseAllocatedSize,
             TreemapColorMode = Treemap.ColorMode,
+            TreeColumnWidths = Tree.Columns.Widths.ToList(),
         };
         if (!updated.Equals(current))
         {
@@ -131,6 +133,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     }
 
     partial void OnChartViewChanged(ChartView value) => SaveView();
+
+    /// <summary>Stores the tree column widths (called when the user finished resizing a column).</summary>
+    public void SaveColumnWidths() => SaveView();
 
     public PieChartViewModel Pie { get; }
 
@@ -291,9 +296,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             return;
         }
 
+        // Select the row above the deleted one (its parent if it was the first child).
+        var index = Tree.SelectedRow is { } selected ? Tree.Rows.IndexOf(selected) : -1;
         var parent = node.Parent;
+        FileSystemNode? next = index > 0 ? Tree.Rows[index - 1].Node : parent;
         parent?.RemoveChild(node);
-        Tree.Refresh(parent);
+        Tree.Refresh(next);
         UpdateCharts();
         StatusText = $"Moved \"{request.Name}\" ({request.SizeText}) to the trash.";
     }

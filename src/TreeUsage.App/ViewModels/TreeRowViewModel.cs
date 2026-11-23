@@ -27,6 +27,9 @@ public sealed partial class TreeRowViewModel : ViewModelBase
 
     public FileSystemNode Node { get; }
 
+    /// <summary>Column widths shared with the header.</summary>
+    public TreeColumns Columns => _owner.Columns;
+
     public int Depth { get; }
 
     public double Indent => Depth * IndentPerLevel;

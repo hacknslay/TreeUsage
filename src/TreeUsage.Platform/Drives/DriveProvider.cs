@@ -18,7 +18,7 @@ public sealed class DriveProvider : IDriveProvider
             }
         }
 
-        return result;
+        return DriveFilter.RemoveDuplicates(result, ignoreCase: OperatingSystem.IsWindows());
     }
 
     private static DriveModel? TryCreate(DriveInfo drive)
@@ -93,6 +93,16 @@ public static class DriveFilter
     private static readonly string[] HiddenLinuxPrefixes = ["/proc", "/sys", "/dev", "/run", "/snap", "/boot/efi"];
 
     private static readonly string[] AllowedLinuxPrefixes = ["/run/media/"];
+
+    /// <summary>
+    /// Keeps one entry per mount path. A path can be listed twice, e.g. a systemd automount (autofs)
+    /// plus the real mount on top of it; both report the real file system.
+    /// </summary>
+    public static IReadOnlyList<DriveModel> RemoveDuplicates(IEnumerable<DriveModel> drives, bool ignoreCase)
+    {
+        var seen = new HashSet<string>(ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        return drives.Where(d => seen.Add(d.RootPath.Length > 1 ? d.RootPath.TrimEnd('/', '\\') : d.RootPath)).ToList();
+    }
 
     public static bool ShouldInclude(DriveModel drive, bool isLinux)
     {

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -143,4 +144,15 @@ public partial class MainWindow : Window
             vm.StatusText = $"Export failed: {ex.Message}";
         }
     }
+
+    private void OnColumnGripDelta(object? sender, VectorEventArgs e)
+    {
+        // The grip sits on the left edge of its column: dragging left makes the column wider.
+        if (ViewModel is { } vm && sender is Thumb { Tag: string tag } && int.TryParse(tag, out var index))
+        {
+            vm.Tree.Columns.Resize(index, -e.Vector.X);
+        }
+    }
+
+    private void OnColumnGripCompleted(object? sender, VectorEventArgs e) => ViewModel?.SaveColumnWidths();
 }

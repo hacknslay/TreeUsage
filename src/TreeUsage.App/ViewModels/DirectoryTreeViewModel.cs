@@ -23,6 +23,9 @@ public sealed partial class DirectoryTreeViewModel : ViewModelBase
 
     public DirectoryNode? Root => _root;
 
+    /// <summary>Widths of the fixed columns, shared by header and rows.</summary>
+    public TreeColumns Columns { get; } = new();
+
     /// <summary>Shows a new scan tree; the root row is expanded.</summary>
     public void Load(DirectoryNode? root)
     {
