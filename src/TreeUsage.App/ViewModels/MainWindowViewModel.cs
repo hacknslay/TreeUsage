@@ -41,6 +41,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             if (e.PropertyName == nameof(DirectoryTreeViewModel.SelectedRow))
             {
                 OnPropertyChanged(nameof(SelectedSummary));
+                SyncPathWithSelection();
             }
         };
         RefreshDrives();
@@ -77,6 +78,27 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             $"Last modified: {f.LastWriteTimeUtc.ToLocalTime():g}"),
         _ => "Select a drive or folder and click Scan.",
     };
+
+    /// <summary>Shows the selected folder (or the folder of the selected file) in the path bar.</summary>
+    private void SyncPathWithSelection()
+    {
+        if (IsScanning)
+        {
+            return;
+        }
+
+        var directory = Tree.SelectedRow?.Node switch
+        {
+            DirectoryNode d => d,
+            FileNode f => f.Parent,
+            _ => null,
+        };
+
+        if (directory is not null)
+        {
+            Path = directory.FullPath;
+        }
+    }
 
     partial void OnSelectedDriveChanged(DriveViewModel? value)
     {

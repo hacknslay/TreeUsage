@@ -75,4 +75,18 @@ public class MainWindowViewModelTests
         vm.Tree.Metric.Should().Be(SizeMetric.Size);
         vm.Tree.Rows[0].Value.Should().Be(10500);
     }
+
+    [Fact]
+    public async Task Selecting_a_tree_row_updates_the_path_bar()
+    {
+        var vm = Create();
+        vm.Path = TestTrees.Root;
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        vm.Tree.SelectedRow = vm.Tree.Rows.Single(r => r.Name == "big");
+        vm.Path.Should().Be(TestTrees.P("big"));
+
+        vm.Tree.SelectedRow = vm.Tree.Rows.Single(r => r.Name == "top.bin");
+        vm.Path.Should().Be(TestTrees.Root);
+    }
 }
