@@ -31,6 +31,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private ScanResult? _lastResult;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPieView), nameof(IsBarView))]
+    private ChartView _chartView = ChartView.Pie;
+
     public MainWindowViewModel(
         IDiskScanner scanner,
         IDriveProvider driveProvider,
@@ -41,8 +45,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         _driveProvider = driveProvider;
         _scanOptions = scanOptions;
         _path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        Pie = new PieChartViewModel(chartSettings ?? new ChartSettings());
+        chartSettings ??= new ChartSettings();
+        Pie = new PieChartViewModel(chartSettings);
+        Bar = new BarChartViewModel(chartSettings);
         Pie.NavigationRequested += (_, directory) => Tree.SelectNode(directory);
+        Bar.NavigationRequested += (_, directory) => Tree.SelectNode(directory);
         Tree.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(DirectoryTreeViewModel.SelectedRow))
@@ -55,6 +62,34 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     }
 
     public PieChartViewModel Pie { get; }
+
+    public BarChartViewModel Bar { get; }
+
+    public bool IsPieView
+    {
+        get => ChartView == ChartView.Pie;
+        set
+        {
+            if (value)
+            {
+                ChartView = ChartView.Pie;
+            }
+        }
+    }
+
+    public bool IsBarView
+    {
+        get => ChartView == ChartView.Bar;
+        set
+        {
+            if (value)
+            {
+                ChartView = ChartView.Bar;
+            }
+        }
+    }
+
+    public bool CanGoUp => ChartDirectory?.Parent is not null;
 
     public string Title { get; } = "TreeUsage";
 
@@ -88,7 +123,20 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private void UpdateCharts()
     {
         var directory = ChartDirectory;
-        Pie.Show(directory, Tree.Metric, directory is null ? 0 : FreeSpaceOf(directory));
+        var freeSpace = directory is null ? 0 : FreeSpaceOf(directory);
+        Pie.Show(directory, Tree.Metric, freeSpace);
+        Bar.Show(directory, Tree.Metric, freeSpace);
+        OnPropertyChanged(nameof(CanGoUp));
+        GoUpCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGoUp))]
+    private void GoUp()
+    {
+        if (ChartDirectory?.Parent is { } parent)
+        {
+            Tree.SelectNode(parent);
+        }
     }
 
     /// <summary>Free space of the volume if <paramref name="directory"/> is the root of a known drive, else 0.</summary>

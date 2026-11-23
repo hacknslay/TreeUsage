@@ -9,7 +9,7 @@ using TreeUsage.Core.Model;
 namespace TreeUsage.App.ViewModels;
 
 /// <summary>One slice as shown in the pie chart and its legend.</summary>
-public sealed class PieSliceViewModel
+public sealed class PieSliceViewModel : IChartColored
 {
     public PieSliceViewModel(PieSlice slice) => Slice = slice;
 
@@ -18,6 +18,13 @@ public sealed class PieSliceViewModel
     public PieSliceKind Kind => Slice.Kind;
 
     public int ColorIndex => Slice.ColorIndex;
+
+    public ChartColorKind ColorKind => Slice.Kind switch
+    {
+        PieSliceKind.Others => ChartColorKind.Others,
+        PieSliceKind.FreeSpace => ChartColorKind.FreeSpace,
+        _ => ChartColorKind.Series,
+    };
 
     public FileSystemNode? Node => Slice.Tag as FileSystemNode;
 
@@ -44,11 +51,9 @@ public sealed class PieSliceViewModel
 }
 
 /// <summary>Pie chart of the children of one directory, with drilldown.</summary>
-public sealed partial class PieChartViewModel : ViewModelBase
+public sealed partial class PieChartViewModel : DirectoryChartViewModel
 {
     private readonly ChartSettings _settings;
-    private SizeMetric _metric = SizeMetric.Allocated;
-    private long _freeSpace;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CenterTitle), nameof(CenterValue), nameof(CenterDetail))]
@@ -58,73 +63,44 @@ public sealed partial class PieChartViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CenterTitle), nameof(CenterValue), nameof(CenterDetail))]
     private PieSliceViewModel? _hoveredSlice;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CenterTitle), nameof(CenterValue), nameof(CenterDetail), nameof(CanGoUp))]
-    private DirectoryNode? _directory;
-
     public PieChartViewModel(ChartSettings settings)
     {
         _settings = settings;
-        _settings.PropertyChanged += (_, _) => Refresh();
+        _settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ChartSettings.OthersThresholdPercent))
+            {
+                Refresh();
+            }
+        };
     }
-
-    /// <summary>Raised when the user clicks a folder slice or the center (to go up).</summary>
-    public event EventHandler<DirectoryNode>? NavigationRequested;
-
-    public bool CanGoUp => Directory?.Parent is not null;
 
     public string CenterTitle => HoveredSlice?.Label ?? Directory?.Name ?? "No scan yet";
 
     public string CenterValue => HoveredSlice?.SizeText
-        ?? (Directory is null ? string.Empty : ByteSizeFormatter.Format(_metric.ValueOf(Directory) + _freeSpace));
+        ?? (Directory is null ? string.Empty : ByteSizeFormatter.Format(Metric.ValueOf(Directory) + FreeSpace));
 
     public string CenterDetail => HoveredSlice is { } s
         ? s.PercentText
         : Directory is null
             ? "Scan a folder to see its contents."
-            : (_freeSpace > 0 ? $"{ByteSizeFormatter.Format(_freeSpace)} free" : $"{Directory.FileCount:N0} files")
+            : (FreeSpace > 0 ? $"{ByteSizeFormatter.Format(FreeSpace)} free" : $"{Directory.FileCount:N0} files")
               + (CanGoUp ? "  -  click to go up" : string.Empty);
 
-    /// <summary>Shows the contents of <paramref name="directory"/>.</summary>
-    /// <param name="freeSpace">Free space to show as own slice (only for volume roots), otherwise 0.</param>
-    public void Show(DirectoryNode? directory, SizeMetric metric, long freeSpace = 0)
+    protected override void Refresh()
     {
-        _metric = metric;
-        _freeSpace = Math.Max(0, freeSpace);
         HoveredSlice = null;
-        Directory = directory;
-        Refresh();
-    }
-
-    private void Refresh()
-    {
         if (Directory is null)
         {
             Slices = [];
             return;
         }
 
-        var items = Directory.Children.Select(c => new PieItem(c.Name, _metric.ValueOf(c), c));
+        var items = Directory.Children.Select(c => new PieItem(c.Name, Metric.ValueOf(c), c));
         var options = new PieLayoutOptions { OthersThreshold = (double)_settings.OthersThresholdPercent / 100 };
-        HoveredSlice = null;
-        Slices = PieLayout.Compute(items, _freeSpace, options).Select(s => new PieSliceViewModel(s)).ToList();
+        Slices = PieLayout.Compute(items, FreeSpace, options).Select(s => new PieSliceViewModel(s)).ToList();
     }
 
     [RelayCommand]
-    private void OpenSlice(PieSliceViewModel? slice)
-    {
-        if (slice?.Node is DirectoryNode directory)
-        {
-            NavigationRequested?.Invoke(this, directory);
-        }
-    }
-
-    [RelayCommand]
-    private void GoUp()
-    {
-        if (Directory?.Parent is { } parent)
-        {
-            NavigationRequested?.Invoke(this, parent);
-        }
-    }
+    private void OpenSlice(PieSliceViewModel? slice) => Open(slice?.Node);
 }

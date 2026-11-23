@@ -1,5 +1,6 @@
 using TreeUsage.App.Settings;
 using TreeUsage.App.ViewModels;
+using TreeUsage.Charts.Bar;
 using TreeUsage.Charts.Pie;
 using TreeUsage.Core.Drives;
 using TreeUsage.Core.Scanning;
@@ -202,5 +203,96 @@ public class MainWindowViewModelTests
 
         vm.Pie.CenterTitle.Should().Be("big");
         vm.Pie.CenterDetail.Should().Contain("60");
+    }
+
+    [Fact]
+    public async Task Bar_chart_shows_largest_entries_of_the_selected_folder()
+    {
+        var vm = await ScannedAsync();
+
+        vm.Bar.Bars.Select(b => b.Label).Should().Equal("big", "small", "top.bin");
+        vm.Bar.Bars[0].LengthFraction.Should().Be(1);
+        vm.Bar.Bars[0].IsDirectory.Should().BeTrue();
+        vm.Bar.Bars[2].IsFile.Should().BeTrue();
+        vm.Bar.Title.Should().Be(TestTrees.Root);
+        vm.Bar.Subtitle.Should().Contain("largest 3 of 3 entries");
+    }
+
+    [Fact]
+    public async Task Clicking_a_folder_bar_drills_down_and_updates_both_charts()
+    {
+        var vm = await ScannedAsync();
+
+        vm.Bar.OpenBarCommand.Execute(vm.Bar.Bars.Single(b => b.Label == "big"));
+
+        vm.Tree.SelectedRow!.Name.Should().Be("big");
+        vm.Bar.Directory!.Name.Should().Be("big");
+        vm.Pie.Directory!.Name.Should().Be("big");
+        vm.Bar.Bars.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task Clicking_a_file_bar_does_nothing()
+    {
+        var vm = await ScannedAsync();
+
+        vm.Bar.OpenBarCommand.Execute(vm.Bar.Bars.Single(b => b.Label == "top.bin"));
+
+        vm.Bar.Directory!.FullPath.Should().Be(TestTrees.Root);
+    }
+
+    [Fact]
+    public async Task Up_command_goes_to_the_parent_folder()
+    {
+        var vm = await ScannedAsync();
+        vm.GoUpCommand.CanExecute(null).Should().BeFalse();
+        vm.Bar.OpenBarCommand.Execute(vm.Bar.Bars.Single(b => b.Label == "big"));
+        vm.GoUpCommand.CanExecute(null).Should().BeTrue();
+
+        vm.GoUpCommand.Execute(null);
+
+        vm.Bar.Directory!.FullPath.Should().Be(TestTrees.Root);
+        vm.GoUpCommand.CanExecute(null).Should().BeFalse();
+    }
+
+    [Fact]
+    public void View_switch_changes_the_visible_chart()
+    {
+        var vm = Create();
+        vm.IsPieView.Should().BeTrue();
+
+        vm.IsBarView = true;
+
+        vm.ChartView.Should().Be(ChartView.Bar);
+        vm.IsPieView.Should().BeFalse();
+
+        vm.IsBarView = false; // unchecking the active button alone does not switch
+        vm.ChartView.Should().Be(ChartView.Bar);
+    }
+
+    [Fact]
+    public async Task Changing_bar_count_regroups_bars()
+    {
+        var settings = new ChartSettings { BarTopCount = 5 };
+        var fs = new System.IO.Abstractions.TestingHelpers.MockFileSystem();
+        for (var i = 0; i < 12; i++)
+        {
+            fs.AddFile(TestTrees.P($"f{i:D2}.bin"), new System.IO.Abstractions.TestingHelpers.MockFileData(new byte[100 + i]));
+        }
+
+        var vm = new MainWindowViewModel(
+            new DiskScanner(fs, LogicalSizeProvider.Instance), new TestTrees.FakeDriveProvider(), new ScanOptions(), settings)
+        {
+            Path = TestTrees.Root,
+        };
+        await vm.ScanCommand.ExecuteAsync(null);
+        vm.Bar.Bars.Should().HaveCount(6);
+        vm.Bar.Bars[^1].Label.Should().Be("Others (7)");
+
+        settings.BarTopCount = 10;
+
+        vm.Bar.Bars.Should().HaveCount(11);
+        vm.Bar.Bars[^1].Entry.Kind.Should().Be(BarKind.Others);
+        vm.Bar.Bars[^1].Label.Should().Be("Others (2)");
     }
 }

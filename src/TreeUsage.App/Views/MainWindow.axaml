@@ -90,6 +90,27 @@
       <Setter Property="Foreground" Value="{DynamicResource BarFillBrush}" />
       <Setter Property="Background" Value="{DynamicResource BarTrackBrush}" />
     </Style>
+    <!-- Segmented view switch -->
+    <Style Selector="RadioButton.segment">
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="14,3">
+            <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                              FontSize="12" FontWeight="SemiBold" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.segment:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="RadioButton.segment:checked">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+    </Style>
     <Style Selector="Button.legend">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
@@ -239,13 +260,24 @@
       <Border Grid.Column="2" Padding="20,16" Background="{DynamicResource PanelAltBrush}">
         <Grid RowDefinitions="Auto,*,Auto">
           <DockPanel Grid.Row="0">
-            <Button DockPanel.Dock="Right" Content="Up" Command="{Binding Pie.GoUpCommand}"
-                    IsEnabled="{Binding Pie.CanGoUp}" Padding="12,3"
+            <Button DockPanel.Dock="Right" Content="Up" Command="{Binding GoUpCommand}" Padding="12,3"
                     ToolTip.Tip="Show the parent folder" />
-            <TextBlock Classes="header" Text="CHART" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <TextBlock Classes="header" Text="CHART" />
+              <Border Background="{DynamicResource ControlBrush}" CornerRadius="6" Padding="2">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                  <RadioButton x:Name="PieViewButton" Classes="segment" GroupName="chartView" Content="Pie"
+                               IsChecked="{Binding IsPieView}" ToolTip.Tip="Pie chart" />
+                  <RadioButton x:Name="BarViewButton" Classes="segment" GroupName="chartView" Content="Bar"
+                               IsChecked="{Binding IsBarView}" ToolTip.Tip="Bar chart of the largest entries" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
           </DockPanel>
 
-          <Grid Grid.Row="1" MinHeight="220" Margin="0,8">
+          <!-- Pie view -->
+          <Grid Grid.Row="1" Grid.RowSpan="2" RowDefinitions="*,Auto" IsVisible="{Binding IsPieView}">
+          <Grid Grid.Row="0" MinHeight="220" Margin="0,8">
             <controls:PieChart x:Name="Pie"
                                Slices="{Binding Pie.Slices}"
                                HoveredSlice="{Binding Pie.HoveredSlice}"
@@ -263,7 +295,7 @@
             </StackPanel>
           </Grid>
 
-          <Border Grid.Row="2" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource DividerBrush}"
+          <Border Grid.Row="1" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource DividerBrush}"
                   BorderThickness="1" CornerRadius="8" Padding="6" MaxHeight="260">
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
               <ItemsControl x:Name="Legend" ItemsSource="{Binding Pie.Slices}">
@@ -275,7 +307,7 @@
                             ToolTip.Tip="{Binding ToolTip}"
                             PointerEntered="OnLegendPointerEntered" PointerExited="OnLegendPointerExited">
                       <Grid ColumnDefinitions="12,*,80,56">
-                        <controls:ChartSwatch Width="12" Height="12" Slice="{Binding}" VerticalAlignment="Center" />
+                        <controls:ChartSwatch Width="12" Height="12" Item="{Binding}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding Label}" Margin="10,0,0,0"
                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" Text="{Binding SizeText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -288,6 +320,45 @@
               </ItemsControl>
             </ScrollViewer>
           </Border>
+          </Grid>
+
+          <!-- Bar view -->
+          <Grid Grid.Row="1" Grid.RowSpan="2" RowDefinitions="Auto,*" Margin="0,12,0,0" IsVisible="{Binding IsBarView}">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{Binding Bar.Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="secondary" Text="{Binding Bar.Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Border Grid.Row="1" Margin="0,12,0,0" VerticalAlignment="Top" Background="{DynamicResource CardBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="8" Padding="6">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="BarList" ItemsSource="{Binding Bar.Bars}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:BarViewModel">
+                      <Button Classes="legend" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                              Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).Bar.OpenBarCommand}"
+                              CommandParameter="{Binding}"
+                              ToolTip.Tip="{Binding ToolTip}">
+                        <Grid ColumnDefinitions="18,2*,3*,76,52">
+                          <Path Data="{StaticResource FolderIcon}" Fill="{DynamicResource FolderIconBrush}"
+                                Width="14" Height="12" Stretch="Uniform" IsVisible="{Binding IsDirectory}" VerticalAlignment="Center" />
+                          <Path Data="{StaticResource FileIcon}" Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="1.2"
+                                Width="10" Height="12" Stretch="Uniform" IsVisible="{Binding IsFile}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding Label}" Margin="6,0,0,0"
+                                     TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          <controls:BarFill Grid.Column="2" Height="10" Margin="10,0" VerticalAlignment="Center"
+                                            Item="{Binding}" Fraction="{Binding LengthFraction}"
+                                            TrackBrush="{DynamicResource BarTrackBrush}" />
+                          <TextBlock Grid.Column="3" Text="{Binding SizeText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="4" Classes="secondary" Text="{Binding PercentText}"
+                                     HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Border>
+          </Grid>
         </Grid>
       </Border>
     </Grid>

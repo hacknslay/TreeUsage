@@ -37,6 +37,16 @@
       <TextBlock Text="Smaller slices are combined into &quot;Others&quot;. 0 shows up to 12 individual slices."
                  TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
     </StackPanel>
+    <StackPanel Spacing="6">
+      <Label Content="Bars in the bar chart" Target="BarCountBox" Padding="0" />
+      <NumericUpDown x:Name="BarCountBox" HorizontalAlignment="Left" Width="160"
+                     Value="{Binding BarTopCount}"
+                     Minimum="5"
+                     Maximum="50"
+                     Increment="1" FormatString="0" />
+      <TextBlock Text="The largest entries get their own bar; the rest is combined into &quot;Others&quot;."
+                 TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+    </StackPanel>
     <Button Content="Close" HorizontalAlignment="Right" MinWidth="80" IsDefault="True" IsCancel="True"
             Click="OnCloseClick" />
   </StackPanel>
