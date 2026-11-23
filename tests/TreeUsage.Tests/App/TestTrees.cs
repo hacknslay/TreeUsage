@@ -27,6 +27,30 @@ internal static class TestTrees
         return fs;
     }
 
+    /// <summary>A larger deterministic tree with several folders, nesting levels and file types.</summary>
+    public static MockFileSystem CreateRichFileSystem()
+    {
+        string[] folders = ["videos", "photos", "projects", "music", "documents", "games", "backup", "misc", "tmp", "cache"];
+        string[] extensions = [".mp4", ".jpg", ".cs", ".mp3", ".pdf", ".pak", ".zip", ".txt", ".log", ".bin"];
+        var fs = new MockFileSystem();
+        var random = new Random(42);
+        for (var f = 0; f < folders.Length; f++)
+        {
+            var weight = folders.Length - f;
+            for (var sub = 0; sub < 4; sub++)
+            {
+                for (var i = 0; i < 6; i++)
+                {
+                    var ext = extensions[(f + (i % 3)) % extensions.Length];
+                    var size = (weight * weight * 400) + random.Next(1, 4000);
+                    fs.AddFile(P(folders[f], $"sub{sub}", $"file{i}{ext}"), new MockFileData(new byte[size]));
+                }
+            }
+        }
+
+        return fs;
+    }
+
     public static async Task<DirectoryNode> ScanAsync()
     {
         var scanner = new DiskScanner(CreateFileSystem(), new BlockSizeProvider(4096));
