@@ -43,7 +43,7 @@ public sealed partial class TreemapViewModel : DirectoryChartViewModel
     private IReadOnlyList<TreemapLegendItem> _legend = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HoverText))]
+    [NotifyPropertyChangedFor(nameof(HoverText), nameof(HoverTitle), nameof(HoverDetail))]
     private FileSystemNode? _hoveredNode;
 
     /// <summary>Incremented whenever tiles or colors change, so the view re-renders.</summary>
@@ -92,6 +92,26 @@ public sealed partial class TreemapViewModel : DirectoryChartViewModel
             var total = Metric.ValueOf(Directory);
             var share = total > 0 ? (100.0 * ValueOf(node) / total).ToString("F1", CultureInfo.CurrentCulture) : "0";
             return $"{node.FullPath}  -  {ByteSizeFormatter.Format(ValueOf(node))} ({share} %)";
+        }
+    }
+
+    /// <summary>Name of the hovered tile (first line of the in-chart tooltip).</summary>
+    public string HoverTitle => HoveredNode?.Name ?? string.Empty;
+
+    /// <summary>Size and share of the hovered tile (second line of the in-chart tooltip).</summary>
+    public string HoverDetail
+    {
+        get
+        {
+            if (HoveredNode is not { } node || Directory is null)
+            {
+                return string.Empty;
+            }
+
+            var total = Metric.ValueOf(Directory);
+            var share = total > 0 ? (100.0 * ValueOf(node) / total).ToString("F1", CultureInfo.CurrentCulture) : "0";
+            var kind = node is DirectoryNode d ? $"  -  {d.FileCount:N0} files" : string.Empty;
+            return $"{ByteSizeFormatter.Format(ValueOf(node))}  ({share} %){kind}";
         }
     }
 

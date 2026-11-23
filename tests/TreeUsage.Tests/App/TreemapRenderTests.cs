@@ -112,6 +112,64 @@ public class TreemapRenderTests
         window.Close();
     }
 
+    [Theory]
+    [InlineData(50, 50, 66, 66)]       // room below right of the pointer
+    [InlineData(380, 50, 164, 66)]     // near the right edge: flipped to the left
+    [InlineData(50, 290, 66, 214)]     // near the bottom: flipped upwards
+    [InlineData(395, 295, 179, 219)]   // bottom-right corner
+    public void Tip_stays_inside_the_chart(double px, double py, double expectedX, double expectedY)
+    {
+        var tip = TreemapChart.PlaceTip(new Point(px, py), new Size(200, 60), new Size(400, 300));
+
+        tip.Should().Be(new Rect(expectedX, expectedY, 200, 60));
+    }
+
+    [Fact]
+    public void Tip_larger_than_the_chart_is_clamped_to_the_origin()
+    {
+        TreemapChart.PlaceTip(new Point(10, 10), new Size(500, 400), new Size(300, 200)).Position.Should().Be(new Point(0, 0));
+    }
+
+    /// <summary>
+    /// Regression: the popup tooltip changed size with every tile and flickered at the screen edge.
+    /// The tooltip is now drawn inside the chart and must stay within its bounds.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Hover_near_the_edge_draws_an_in_chart_tooltip()
+    {
+        var (window, vm, chart) = await ShowTreemapAsync();
+        var tile = chart.Cells.Where(c => c.Item is FileNode && c.Rect.Width > 4 && c.Rect.Height > 4)
+            .OrderByDescending(c => c.Rect.Right + c.Rect.Bottom).First();
+        var local = new Point(tile.Rect.X + (tile.Rect.Width / 2), tile.Rect.Y + (tile.Rect.Height / 2));
+
+        window.MouseMove(chart.TranslatePoint(local, window)!.Value);
+        Dispatcher.UIThread.RunJobs();
+        using (var frame = window.CaptureRenderedFrame())
+        {
+            var dir = Path.Combine(AppContext.BaseDirectory, "TestResults");
+            Directory.CreateDirectory(dir);
+            frame!.Save(Path.Combine(dir, "main-window-treemap-hover.png"));
+        }
+
+        ToolTip.GetTip(chart).Should().BeNull("no popup tooltip anymore");
+        vm.Treemap.HoverTitle.Should().Be(tile.Item.Name);
+        vm.Treemap.HoverDetail.Should().Contain("%");
+        var tip = chart.LastTipBounds!.Value;
+        tip.X.Should().BeGreaterThanOrEqualTo(0);
+        tip.Y.Should().BeGreaterThanOrEqualTo(0);
+        tip.Right.Should().BeLessThanOrEqualTo(chart.Bounds.Width);
+        tip.Bottom.Should().BeLessThanOrEqualTo(chart.Bounds.Height);
+
+        window.MouseMove(new Point(2, 2));
+        Dispatcher.UIThread.RunJobs();
+        using (window.CaptureRenderedFrame())
+        {
+        }
+
+        chart.LastTipBounds.Should().BeNull();
+        window.Close();
+    }
+
     private static Color PixelAt(Bitmap bitmap, int x, int y)
     {
         var buffer = Marshal.AllocHGlobal(4);

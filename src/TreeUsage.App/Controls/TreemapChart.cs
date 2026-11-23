@@ -40,7 +40,21 @@ public sealed class TreemapChart : Control
     public static readonly StyledProperty<IBrush?> HoverBrushProperty =
         AvaloniaProperty.Register<TreemapChart, IBrush?>(nameof(HoverBrush));
 
+    public static readonly StyledProperty<IBrush?> TipBackgroundProperty =
+        AvaloniaProperty.Register<TreemapChart, IBrush?>(nameof(TipBackground));
+
+    public static readonly StyledProperty<IBrush?> TipBorderBrushProperty =
+        AvaloniaProperty.Register<TreemapChart, IBrush?>(nameof(TipBorderBrush));
+
+    public static readonly StyledProperty<IBrush?> TipForegroundProperty =
+        AvaloniaProperty.Register<TreemapChart, IBrush?>(nameof(TipForeground));
+
     private const double LabelFontSize = 10.5;
+    private const double TipMaxWidth = 300;
+    private const double TipPadding = 8;
+    private const double TipOffset = 16;
+
+    private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
 
     /// <summary>Opacity of the tile color used to tint folder areas (so skipped tiny files are not blank).</summary>
     private const double FolderTintOpacity = 0.28;
@@ -60,10 +74,12 @@ public sealed class TreemapChart : Control
     private double _renderedScale;
     private bool _dirty = true;
     private TreemapCell<FileSystemNode>? _hovered;
+    private Point _pointer;
 
     static TreemapChart()
     {
-        AffectsRender<TreemapChart>(ChartProperty, VersionProperty, FrameBrushProperty, GapBrushProperty, LabelBrushProperty, HoverBrushProperty);
+        AffectsRender<TreemapChart>(ChartProperty, VersionProperty, FrameBrushProperty, GapBrushProperty, LabelBrushProperty, HoverBrushProperty,
+            TipBackgroundProperty, TipBorderBrushProperty, TipForegroundProperty);
     }
 
     public TreemapChart()
@@ -111,6 +127,28 @@ public sealed class TreemapChart : Control
         get => GetValue(HoverBrushProperty);
         set => SetValue(HoverBrushProperty, value);
     }
+
+    /// <summary>Background of the in-chart tooltip.</summary>
+    public IBrush? TipBackground
+    {
+        get => GetValue(TipBackgroundProperty);
+        set => SetValue(TipBackgroundProperty, value);
+    }
+
+    public IBrush? TipBorderBrush
+    {
+        get => GetValue(TipBorderBrushProperty);
+        set => SetValue(TipBorderBrushProperty, value);
+    }
+
+    public IBrush? TipForeground
+    {
+        get => GetValue(TipForegroundProperty);
+        set => SetValue(TipForegroundProperty, value);
+    }
+
+    /// <summary>Bounds of the in-chart tooltip in the last render, or null if none was shown.</summary>
+    internal Rect? LastTipBounds { get; private set; }
 
     /// <summary>The laid out tiles (for tests and hit testing).</summary>
     public IReadOnlyList<TreemapCell<FileSystemNode>> Cells
@@ -177,25 +215,84 @@ public sealed class TreemapChart : Control
         {
             context.DrawRectangle(null, new Pen(hover, 2), ToRect(hovered.Rect).Deflate(1));
         }
+
+        DrawTip(context, size);
+    }
+
+    /// <summary>
+    /// Tooltip drawn inside the chart instead of a popup window: a popup whose size changes with every tile
+    /// flickered and was cut off at the screen edge.
+    /// </summary>
+    private void DrawTip(DrawingContext context, Size size)
+    {
+        LastTipBounds = null;
+        if (_hovered is null || Chart is not { } chart || TipForeground is not { } foreground)
+        {
+            return;
+        }
+
+        var title = CreateTipText(chart.HoverTitle, foreground, FontWeight.SemiBold);
+        var detail = CreateTipText(chart.HoverDetail, foreground, FontWeight.Normal);
+        var width = Math.Min(TipMaxWidth, Math.Max(title.WidthIncludingTrailingWhitespace, detail.WidthIncludingTrailingWhitespace)) + (2 * TipPadding);
+        var height = title.Height + detail.Height + 2 + (2 * TipPadding);
+        var tip = PlaceTip(_pointer, new Size(width, height), size);
+        LastTipBounds = tip;
+
+        context.DrawRectangle(TipBackground, TipBorderBrush is { } border ? new Pen(border, 1) : null, tip, 6, 6);
+        context.DrawText(title, new Point(tip.X + TipPadding, tip.Y + TipPadding));
+        context.DrawText(detail, new Point(tip.X + TipPadding, tip.Y + TipPadding + title.Height + 2));
+    }
+
+    private FormattedText CreateTipText(string text, IBrush brush, FontWeight weight) =>
+        new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface(TextElement.GetFontFamily(this), FontStyle.Normal, weight), 12, brush)
+        {
+            MaxTextWidth = TipMaxWidth,
+            MaxLineCount = 1,
+            Trimming = TextTrimming.CharacterEllipsis,
+        };
+
+    /// <summary>Places the tooltip below right of the pointer, flipped and clamped to stay inside the chart.</summary>
+    internal static Rect PlaceTip(Point pointer, Size tip, Size bounds)
+    {
+        var x = pointer.X + TipOffset;
+        if (x + tip.Width > bounds.Width)
+        {
+            x = pointer.X - TipOffset - tip.Width;
+        }
+
+        var y = pointer.Y + TipOffset;
+        if (y + tip.Height > bounds.Height)
+        {
+            y = pointer.Y - TipOffset - tip.Height;
+        }
+
+        x = Math.Clamp(x, 0, Math.Max(0, bounds.Width - tip.Width));
+        y = Math.Clamp(y, 0, Math.Max(0, bounds.Height - tip.Height));
+        return new Rect(x, y, tip.Width, tip.Height);
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        var cell = HitTestCell(e.GetPosition(this));
-        if (ReferenceEquals(cell, _hovered))
+        _pointer = e.GetPosition(this);
+        var cell = HitTestCell(_pointer);
+        if (!ReferenceEquals(cell, _hovered))
         {
-            return;
+            _hovered = cell;
+            if (Chart is { } chart)
+            {
+                chart.HoveredNode = cell?.Item;
+            }
+
+            var cursor = cell?.TopLevel is DirectoryNode ? HandCursor : Cursor.Default;
+            if (!ReferenceEquals(Cursor, cursor))
+            {
+                Cursor = cursor;
+            }
         }
 
-        _hovered = cell;
-        if (Chart is { } chart)
-        {
-            chart.HoveredNode = cell?.Item;
-            ToolTip.SetTip(this, cell is null ? null : chart.HoverText);
-        }
-
-        Cursor = cell?.TopLevel is DirectoryNode ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
+        // Cheap: tiles come from the cached bitmap, only outline and tooltip are drawn.
         InvalidateVisual();
     }
 
@@ -208,7 +305,6 @@ public sealed class TreemapChart : Control
             chart.HoveredNode = null;
         }
 
-        ToolTip.SetTip(this, null);
         Cursor = Cursor.Default;
         InvalidateVisual();
     }

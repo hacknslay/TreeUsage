@@ -388,7 +388,10 @@
                                      FrameBrush="{DynamicResource PanelAltBrush}"
                                      GapBrush="{DynamicResource CardBrush}"
                                      LabelBrush="{DynamicResource TextSecondaryBrush}"
-                                     HoverBrush="{DynamicResource TextPrimaryBrush}" />
+                                     HoverBrush="{DynamicResource TextPrimaryBrush}"
+                                     TipBackground="{DynamicResource CardBrush}"
+                                     TipBorderBrush="{DynamicResource ControlBorderBrush}"
+                                     TipForeground="{DynamicResource TextPrimaryBrush}" />
             </Border>
             <TextBlock Grid.Row="2" Classes="secondary" FontSize="12" Margin="2,8,0,0"
                        Text="{Binding Treemap.HoverText}" TextTrimming="CharacterEllipsis" />
