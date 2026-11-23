@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using TreeUsage.App.Settings;
 using TreeUsage.App.Theming;
 
 namespace TreeUsage.App.ViewModels;
@@ -6,17 +7,24 @@ namespace TreeUsage.App.ViewModels;
 /// <summary>One entry of the theme selector.</summary>
 public sealed record ThemeOption(AppTheme Theme, string DisplayName, string Description);
 
-/// <summary>Backs the options dialog. Theme changes are applied and saved immediately.</summary>
+/// <summary>Backs the options dialog. Changes are applied and saved immediately.</summary>
 public sealed partial class OptionsViewModel : ViewModelBase
 {
     private readonly ThemeService _themeService;
+    private readonly ISettingsStore? _store;
 
     [ObservableProperty]
     private ThemeOption _selectedTheme;
 
-    public OptionsViewModel(ThemeService themeService)
+    [ObservableProperty]
+    private decimal? _pieOthersThresholdPercent;
+
+    public OptionsViewModel(ThemeService themeService, ChartSettings? chartSettings = null, ISettingsStore? store = null)
     {
         _themeService = themeService;
+        _store = store;
+        ChartSettings = chartSettings ?? new ChartSettings();
+        _pieOthersThresholdPercent = ChartSettings.OthersThresholdPercent;
         Themes =
         [
             new ThemeOption(
@@ -29,6 +37,20 @@ public sealed partial class OptionsViewModel : ViewModelBase
     }
 
     public IReadOnlyList<ThemeOption> Themes { get; }
+
+    public ChartSettings ChartSettings { get; }
+
+    partial void OnPieOthersThresholdPercentChanged(decimal? value)
+    {
+        var percent = ChartSettings.Clamp(value ?? ChartSettings.DefaultOthersThresholdPercent);
+        if (percent == ChartSettings.OthersThresholdPercent)
+        {
+            return;
+        }
+
+        ChartSettings.OthersThresholdPercent = percent;
+        _store?.Save(_store.Load() with { PieOthersThresholdPercent = percent });
+    }
 
     partial void OnSelectedThemeChanged(ThemeOption value) => _themeService.SetTheme(value.Theme);
 }

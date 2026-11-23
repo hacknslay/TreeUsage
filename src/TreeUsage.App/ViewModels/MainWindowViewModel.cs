@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TreeUsage.App.Settings;
 using TreeUsage.Core.Drives;
 using TreeUsage.Core.Formatting;
 using TreeUsage.Core.Model;
@@ -30,22 +31,30 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     private ScanResult? _lastResult;
 
-    public MainWindowViewModel(IDiskScanner scanner, IDriveProvider driveProvider, ScanOptions scanOptions)
+    public MainWindowViewModel(
+        IDiskScanner scanner,
+        IDriveProvider driveProvider,
+        ScanOptions scanOptions,
+        ChartSettings? chartSettings = null)
     {
         _scanner = scanner;
         _driveProvider = driveProvider;
         _scanOptions = scanOptions;
         _path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        Pie = new PieChartViewModel(chartSettings ?? new ChartSettings());
+        Pie.NavigationRequested += (_, directory) => Tree.SelectNode(directory);
         Tree.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(DirectoryTreeViewModel.SelectedRow))
             {
-                OnPropertyChanged(nameof(SelectedSummary));
                 SyncPathWithSelection();
+                UpdateCharts();
             }
         };
         RefreshDrives();
     }
+
+    public PieChartViewModel Pie { get; }
 
     public string Title { get; } = "TreeUsage";
 
@@ -63,21 +72,38 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             {
                 Tree.Metric = metric;
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(SelectedSummary));
+                UpdateCharts();
             }
         }
     }
 
-    /// <summary>Text summary of the selected tree node (placeholder for the chart area).</summary>
-    public string SelectedSummary => Tree.SelectedRow?.Node switch
+    /// <summary>The directory shown in the charts: the selected folder or the folder of the selected file.</summary>
+    public DirectoryNode? ChartDirectory => Tree.SelectedRow?.Node switch
     {
-        DirectoryNode d => ($"{d.FullPath}\n\nSize: {ByteSizeFormatter.Format(d.Size)}\nAllocated: {ByteSizeFormatter.Format(d.Allocated)}\n" +
-            $"Files: {d.FileCount:N0}\nFolders: {d.FolderCount:N0}" +
-            (d.Error is { } e ? $"\n\nError: {e}" : string.Empty)),
-        FileNode f => ($"{f.FullPath}\n\nSize: {ByteSizeFormatter.Format(f.Size)}\nAllocated: {ByteSizeFormatter.Format(f.Allocated)}\n" +
-            $"Last modified: {f.LastWriteTimeUtc.ToLocalTime():g}"),
-        _ => "Select a drive or folder and click Scan.",
+        DirectoryNode d => d,
+        FileNode f => f.Parent,
+        _ => null,
     };
+
+    private void UpdateCharts()
+    {
+        var directory = ChartDirectory;
+        Pie.Show(directory, Tree.Metric, directory is null ? 0 : FreeSpaceOf(directory));
+    }
+
+    /// <summary>Free space of the volume if <paramref name="directory"/> is the root of a known drive, else 0.</summary>
+    private long FreeSpaceOf(DirectoryNode directory)
+    {
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var path = TrimSeparators(directory.FullPath);
+        return Drives.FirstOrDefault(d => string.Equals(TrimSeparators(d.RootPath), path, comparison))?.Model.FreeSpace ?? 0;
+    }
+
+    private static string TrimSeparators(string path)
+    {
+        var trimmed = path.TrimEnd('/', '\\');
+        return trimmed.Length == 0 ? path : trimmed;
+    }
 
     /// <summary>Shows the selected folder (or the folder of the selected file) in the path bar.</summary>
     private void SyncPathWithSelection()
@@ -87,14 +113,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             return;
         }
 
-        var directory = Tree.SelectedRow?.Node switch
-        {
-            DirectoryNode d => d,
-            FileNode f => f.Parent,
-            _ => null,
-        };
-
-        if (directory is not null)
+        if (ChartDirectory is { } directory)
         {
             Path = directory.FullPath;
         }

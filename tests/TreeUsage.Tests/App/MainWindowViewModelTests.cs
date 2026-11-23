@@ -1,4 +1,6 @@
+using TreeUsage.App.Settings;
 using TreeUsage.App.ViewModels;
+using TreeUsage.Charts.Pie;
 using TreeUsage.Core.Drives;
 using TreeUsage.Core.Scanning;
 
@@ -6,11 +8,22 @@ namespace TreeUsage.Tests.App;
 
 public class MainWindowViewModelTests
 {
-    private static MainWindowViewModel Create(params DriveModel[] drives) =>
+    private static MainWindowViewModel Create(params DriveModel[] drives) => Create(new ChartSettings(), drives);
+
+    private static MainWindowViewModel Create(ChartSettings settings, params DriveModel[] drives) =>
         new(
             new DiskScanner(TestTrees.CreateFileSystem(), new TestTrees.BlockSizeProvider(4096)),
             new TestTrees.FakeDriveProvider(drives),
-            new ScanOptions());
+            new ScanOptions(),
+            settings);
+
+    private static async Task<MainWindowViewModel> ScannedAsync(params DriveModel[] drives)
+    {
+        var vm = Create(drives);
+        vm.Path = TestTrees.Root;
+        await vm.ScanCommand.ExecuteAsync(null);
+        return vm;
+    }
 
     [Fact]
     public async Task Scan_loads_tree_and_reports_summary()
@@ -24,7 +37,8 @@ public class MainWindowViewModelTests
         vm.LastResult.Should().NotBeNull();
         vm.Tree.Rows.Select(r => r.Name).Should().StartWith(TestTrees.Root);
         vm.StatusText.Should().Contain("5 files");
-        vm.SelectedSummary.Should().Contain(TestTrees.Root);
+        vm.Pie.Directory.Should().BeSameAs(vm.LastResult!.Root);
+        vm.Pie.Slices.Select(x => x.Label).Should().Equal("big", "small", "top.bin");
     }
 
     [Fact]
@@ -88,5 +102,105 @@ public class MainWindowViewModelTests
 
         vm.Tree.SelectedRow = vm.Tree.Rows.Single(r => r.Name == "top.bin");
         vm.Path.Should().Be(TestTrees.Root);
+    }
+
+    [Fact]
+    public async Task Clicking_a_folder_slice_drills_down_in_tree_pie_and_path()
+    {
+        var vm = await ScannedAsync();
+        var big = vm.Pie.Slices.Single(x => x.Label == "big");
+
+        vm.Pie.OpenSliceCommand.Execute(big);
+
+        vm.Tree.SelectedRow!.Name.Should().Be("big");
+        vm.Path.Should().Be(TestTrees.P("big"));
+        vm.Pie.Directory!.Name.Should().Be("big");
+        vm.Pie.Slices.Select(x => x.Label).Should().Equal("a.bin", "b.bin", "sub"); // equal sizes: alphabetical
+        vm.Pie.CanGoUp.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Clicking_a_file_slice_does_nothing()
+    {
+        var vm = await ScannedAsync();
+
+        vm.Pie.OpenSliceCommand.Execute(vm.Pie.Slices.Single(x => x.Label == "top.bin"));
+
+        vm.Pie.Directory!.FullPath.Should().Be(TestTrees.Root);
+    }
+
+    [Fact]
+    public async Task Going_up_selects_the_parent_folder()
+    {
+        var vm = await ScannedAsync();
+        vm.Pie.OpenSliceCommand.Execute(vm.Pie.Slices.Single(x => x.Label == "big"));
+
+        vm.Pie.GoUpCommand.Execute(null);
+
+        vm.Pie.Directory!.FullPath.Should().Be(TestTrees.Root);
+        vm.Tree.SelectedRow!.Depth.Should().Be(0);
+        vm.Pie.CanGoUp.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Selecting_a_file_shows_its_folder_in_the_pie()
+    {
+        var vm = await ScannedAsync();
+        vm.Tree.Expand(vm.Tree.Rows.Single(r => r.Name == "big"));
+
+        vm.Tree.SelectedRow = vm.Tree.Rows.Single(r => r.Name == "a.bin");
+
+        vm.Pie.Directory!.Name.Should().Be("big");
+    }
+
+    [Fact]
+    public async Task Free_space_is_shown_for_a_drive_root_only()
+    {
+        var drive = new DriveModel("Data", TestTrees.Root + Path.DirectorySeparatorChar, "ext4", DriveKind.Fixed, 100_000, 20_480);
+        var vm = await ScannedAsync(drive);
+
+        vm.Pie.Slices[^1].Kind.Should().Be(PieSliceKind.FreeSpace);
+        vm.Pie.Slices[^1].Slice.Value.Should().Be(20_480);
+        vm.Pie.CenterDetail.Should().Contain("free");
+
+        vm.Pie.OpenSliceCommand.Execute(vm.Pie.Slices.Single(x => x.Label == "big"));
+        vm.Pie.Slices.Should().NotContain(x => x.Kind == PieSliceKind.FreeSpace);
+    }
+
+    [Fact]
+    public async Task Switching_the_metric_updates_the_pie()
+    {
+        var vm = await ScannedAsync();
+
+        vm.UseAllocatedSize = false;
+
+        vm.Pie.Slices.Select(x => x.Slice.Value).Should().Equal(9000, 1000, 500);
+    }
+
+    [Fact]
+    public async Task Changing_the_threshold_regroups_slices()
+    {
+        var settings = new ChartSettings();
+        var vm = Create(settings);
+        vm.Path = TestTrees.Root;
+        await vm.ScanCommand.ExecuteAsync(null);
+        vm.UseAllocatedSize = false; // big 9000, small 1000, top 500 of 10500
+
+        settings.OthersThresholdPercent = 15;
+
+        vm.Pie.Slices.Select(x => x.Kind).Should().Equal(PieSliceKind.Item, PieSliceKind.Others);
+        vm.Pie.Slices[1].Label.Should().Be("Others (2)");
+    }
+
+    [Fact]
+    public async Task Hovering_a_slice_changes_the_center_text()
+    {
+        var vm = await ScannedAsync();
+        vm.Pie.CenterTitle.Should().Be(TestTrees.Root);
+
+        vm.Pie.HoveredSlice = vm.Pie.Slices[0];
+
+        vm.Pie.CenterTitle.Should().Be("big");
+        vm.Pie.CenterDetail.Should().Contain("60");
     }
 }

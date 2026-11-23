@@ -6,6 +6,9 @@ namespace TreeUsage.App.Settings;
 public sealed record AppSettings
 {
     public AppTheme Theme { get; init; } = AppTheme.System;
+
+    /// <summary>Pie slices smaller than this share of the total (in percent) are grouped into "Others".</summary>
+    public decimal PieOthersThresholdPercent { get; init; } = ChartSettings.DefaultOthersThresholdPercent;
 }
 
 /// <summary>Loads and saves <see cref="AppSettings"/>.</summary>

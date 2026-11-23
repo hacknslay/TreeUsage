@@ -7,7 +7,8 @@ Sprache: Kommunikation auf Deutsch, Code, Bezeichner, Kommentare und Commit-Mess
 ## Stack
 - .NET 8 (LTS), C# mit `Nullable` aktiviert, `TreatWarningsAsErrors`
 - UI: Avalonia UI, MVVM mit CommunityToolkit.Mvvm, DI über Microsoft.Extensions.DependencyInjection
-- Charts: Pie/Bar mit ScottPlot 5 (oder LiveCharts2), Treemap als eigenes SkiaSharp-Rendering (Squarified-Algorithmus)
+- Charts: eigenes Rendering ohne Chart-Bibliothek (entschieden in M3). Layout-Logik in `TreeUsage.Charts` (z. B. `PieLayout`), Zeichnen als Avalonia-Controls in `App/Controls` (`PieChart`). Treemap ebenso (Squarified-Algorithmus). ScottPlot ab 5.1 braucht Avalonia 12, daher nicht genutzt.
+- Chart-Farben: `ThemePalette.ChartSeries` (8 Farben je Theme, ≥ 3:1 gegen Panel/Karte), Ressourcen `ChartSeries{n}Brush`, `ChartOthersBrush`, `ChartFreeBrush`.
 - Persistenz: SQLite (Microsoft.Data.Sqlite) für die History
 - Tests: xUnit, FluentAssertions, System.IO.Abstractions
 

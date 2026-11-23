@@ -81,4 +81,20 @@ public partial class MainWindow : Window
             vm.ScanCommand.Execute(null);
         }
     }
+
+    private void OnLegendPointerEntered(object? sender, PointerEventArgs e)
+    {
+        if (ViewModel is { } vm && sender is Control { DataContext: PieSliceViewModel slice })
+        {
+            vm.Pie.HoveredSlice = slice;
+        }
+    }
+
+    private void OnLegendPointerExited(object? sender, PointerEventArgs e)
+    {
+        if (ViewModel is { } vm)
+        {
+            vm.Pie.HoveredSlice = null;
+        }
+    }
 }

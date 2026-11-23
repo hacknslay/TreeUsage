@@ -111,4 +111,26 @@ public class DirectoryTreeViewModelTests
         tree.Rows.Should().BeEmpty();
         tree.SelectedRow.Should().BeNull();
     }
+
+    [Fact]
+    public async Task SelectNode_expands_ancestors_and_selects_the_node()
+    {
+        var tree = await LoadAsync(SizeMetric.Size);
+        var sub = ((TreeUsage.Core.Model.DirectoryNode)tree.Rows[1].Node).Directories.Single();
+
+        tree.SelectNode(sub.Files.Single()).Should().BeTrue();
+
+        tree.SelectedRow!.Name.Should().Be("c.bin");
+        tree.Rows.Single(r => r.Name == "big").IsExpanded.Should().BeTrue();
+        tree.Rows.Single(r => r.Name == "sub").IsExpanded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task SelectNode_rejects_nodes_of_another_tree()
+    {
+        var tree = await LoadAsync();
+        var other = await TestTrees.ScanAsync();
+
+        tree.SelectNode(other).Should().BeFalse();
+    }
 }

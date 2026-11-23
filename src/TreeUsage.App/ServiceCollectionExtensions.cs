@@ -26,6 +26,7 @@ public static class ServiceCollectionExtensions
         // Settings and theming
         services.AddSingleton<ISettingsStore>(sp => new JsonSettingsStore(sp.GetRequiredService<IFileSystem>()));
         services.AddSingleton<ThemeService>();
+        services.AddSingleton(sp => ChartSettings.FromAppSettings(sp.GetRequiredService<ISettingsStore>().Load()));
 
         // View models
         services.AddSingleton<MainWindowViewModel>();
