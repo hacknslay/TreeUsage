@@ -31,7 +31,9 @@
     </Style>
     <Style Selector="Border.divider">
       <Setter Property="Width" Value="1" />
-      <Setter Property="Margin" Value="8,4" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="12,0" />
       <Setter Property="Background" Value="{DynamicResource ControlBorderBrush}" />
     </Style>
     <Style Selector="TextBlock.header">
@@ -132,40 +134,30 @@
   </Window.Styles>
 
   <DockPanel>
-    <!-- Toolbar -->
+    <!-- Toolbar: path, scan and view controls in one slim row -->
     <Border Classes="toolbar" DockPanel.Dock="Top">
-      <DockPanel>
-        <Button DockPanel.Dock="Right" Content="Options" Click="OnOptionsClick"
-                ToolTip.Tip="Theme and other settings" />
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button x:Name="BackButton" Content="Back" Command="{Binding BackCommand}" ToolTip.Tip="Previous folder (Alt+Left)" />
-          <Button x:Name="ForwardButton" Content="Forward" Command="{Binding ForwardCommand}" ToolTip.Tip="Next folder (Alt+Right)" />
-          <Button x:Name="UpButton" Content="Up" Command="{Binding GoUpCommand}" ToolTip.Tip="Parent folder (Alt+Up)" />
-          <Border Classes="divider" />
-          <Button Classes="accent" Content="Scan" Command="{Binding ScanCommand}" MinWidth="80"
-                  FontWeight="SemiBold" ToolTip.Tip="Scan the selected path (Enter)" />
-          <Button Content="Stop" Command="{Binding ScanCancelCommand}" IsEnabled="{Binding IsScanning}" MinWidth="70" />
-          <Border Classes="divider" />
-          <ToggleSwitch IsChecked="{Binding UseAllocatedSize}" OnContent="Allocated size" OffContent="Logical size"
-                        ToolTip.Tip="Switch between space allocated on disk and logical file size" />
-          <Border Classes="divider" />
-          <Button Content="Refresh drives" Command="{Binding RefreshDrivesCommand}" />
-        </StackPanel>
-      </DockPanel>
-    </Border>
-
-    <!-- Path bar -->
-    <Border DockPanel.Dock="Top" Background="{DynamicResource PathBarBrush}"
-            BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="12,8">
-      <Grid ColumnDefinitions="Auto,*,Auto">
-        <TextBlock Grid.Column="0" Classes="secondary" Text="Path"
-                   VerticalAlignment="Center" Margin="0,0,10,0" />
-        <TextBox Grid.Column="1" x:Name="PathBox" Text="{Binding Path}" Watermark="Folder to scan">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+        <TextBlock Grid.Column="0" Classes="secondary" Text="Path" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <TextBox Grid.Column="1" x:Name="PathBox" Text="{Binding Path}" Watermark="Folder to scan" MinWidth="160">
           <TextBox.KeyBindings>
             <KeyBinding Gesture="Enter" Command="{Binding ScanCommand}" />
           </TextBox.KeyBindings>
         </TextBox>
         <Button Grid.Column="2" Content="Browse..." Margin="8,0,0,0" Click="OnBrowseClick" />
+        <Border Grid.Column="3" Classes="divider" />
+        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8">
+          <Button x:Name="ScanButton" Classes="accent" Content="Scan" Command="{Binding ScanCommand}" MinWidth="80"
+                  FontWeight="SemiBold" ToolTip.Tip="Scan the selected path (Enter)" />
+          <Button Content="Stop" Command="{Binding ScanCancelCommand}" IsEnabled="{Binding IsScanning}" MinWidth="70" />
+        </StackPanel>
+        <Border Grid.Column="5" Classes="divider" />
+        <ToggleSwitch Grid.Column="6" IsChecked="{Binding UseAllocatedSize}" OnContent="Allocated size" OffContent="Logical size"
+                      ToolTip.Tip="Switch between space allocated on disk and logical file size" />
+        <Border Grid.Column="7" Classes="divider" />
+        <Button Grid.Column="8" Content="Refresh drives" Command="{Binding RefreshDrivesCommand}" />
+        <Border Grid.Column="9" Classes="divider" />
+        <Button Grid.Column="10" x:Name="OptionsButton" Content="Options" Click="OnOptionsClick"
+                ToolTip.Tip="Theme and other settings" />
       </Grid>
     </Border>
 
@@ -275,6 +267,8 @@
       <Border Grid.Column="2" Padding="20,16" Background="{DynamicResource PanelAltBrush}">
         <Grid RowDefinitions="Auto,*,Auto">
           <DockPanel Grid.Row="0">
+            <Button x:Name="UpButton" DockPanel.Dock="Right" Content="Up" Command="{Binding GoUpCommand}" Padding="12,3"
+                    Margin="8,0,0,0" ToolTip.Tip="Parent folder (Alt+Up)" />
             <Button x:Name="ExportButton" DockPanel.Dock="Right" Content="Export PNG" Padding="12,3"
                     Click="OnExportClick" IsEnabled="{Binding LastResult, Converter={x:Static ObjectConverters.IsNotNull}}"
                     ToolTip.Tip="Save the visible chart as PNG image" />

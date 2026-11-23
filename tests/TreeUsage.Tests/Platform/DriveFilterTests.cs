@@ -30,4 +30,20 @@ public class DriveFilterTests
     [Fact]
     public void Windows_drives_are_shown() =>
         DriveFilter.ShouldInclude(Drive(@"C:\", "NTFS"), isLinux: false).Should().BeTrue();
+
+    [Fact]
+    public void Mounts_listed_twice_are_shown_once()
+    {
+        var drives = new[]
+        {
+            Drive("/", "ext4"),
+            Drive("/mnt/nas_data", "cifs"),
+            Drive("/mnt/nas_data/", "cifs"),
+            Drive("/mnt/nas_home", "cifs"),
+        };
+
+        DriveFilter.RemoveDuplicates(drives, ignoreCase: false).Select(d => d.RootPath)
+            .Should().Equal("/", "/mnt/nas_data", "/mnt/nas_home");
+        DriveFilter.RemoveDuplicates([Drive(@"C:\", "NTFS"), Drive(@"c:\", "NTFS")], ignoreCase: true).Should().HaveCount(1);
+    }
 }
