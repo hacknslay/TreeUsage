@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TreeUsage.App.Navigation;
 using TreeUsage.App.Settings;
 using TreeUsage.Core.Drives;
 using TreeUsage.Core.Formatting;
@@ -14,6 +15,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly IDiskScanner _scanner;
     private readonly IDriveProvider _driveProvider;
     private readonly ScanOptions _scanOptions;
+    private readonly NavigationHistory<DirectoryNode> _history = new();
+    private bool _navigatingHistory;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
@@ -142,8 +145,65 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Pie.Show(directory, Tree.Metric, freeSpace);
         Bar.Show(directory, Tree.Metric, freeSpace);
         Treemap.Show(directory, Tree.Metric);
+        if (directory is not null && !_navigatingHistory)
+        {
+            _history.Visit(directory);
+        }
+
         OnPropertyChanged(nameof(CanGoUp));
         GoUpCommand.NotifyCanExecuteChanged();
+        BackCommand.NotifyCanExecuteChanged();
+        ForwardCommand.NotifyCanExecuteChanged();
+    }
+
+    public bool CanGoBack => _history.CanGoBack;
+
+    public bool CanGoForward => _history.CanGoForward;
+
+    [RelayCommand(CanExecute = nameof(CanGoBack))]
+    private void Back() => NavigateHistory(_history.GoBack(IsInCurrentTree));
+
+    [RelayCommand(CanExecute = nameof(CanGoForward))]
+    private void Forward() => NavigateHistory(_history.GoForward(IsInCurrentTree));
+
+    private void NavigateHistory(DirectoryNode? target)
+    {
+        if (target is null)
+        {
+            BackCommand.NotifyCanExecuteChanged();
+            ForwardCommand.NotifyCanExecuteChanged();
+            return;
+        }
+
+        _navigatingHistory = true;
+        try
+        {
+            Tree.SelectNode(target);
+        }
+        finally
+        {
+            _navigatingHistory = false;
+        }
+
+        BackCommand.NotifyCanExecuteChanged();
+        ForwardCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>True if <paramref name="node"/> still belongs to the loaded scan (not deleted, not from an older scan).</summary>
+    private bool IsInCurrentTree(FileSystemNode node)
+    {
+        var current = node;
+        while (current.Parent is { } parent)
+        {
+            if (parent is DirectoryNode d && !d.Directories.Contains(current) && !d.Files.Contains(current))
+            {
+                return false;
+            }
+
+            current = parent;
+        }
+
+        return ReferenceEquals(current, Tree.Root);
     }
 
     [RelayCommand(CanExecute = nameof(CanGoUp))]
@@ -216,6 +276,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         {
             var result = await _scanner.ScanAsync(path, _scanOptions, progress, cancellationToken);
             LastResult = result;
+            _history.Clear();
             Tree.Load(result.Root);
             StatusText = ($"{result.Root.FileCount:N0} files, {result.Root.FolderCount:N0} folders, " +
                 $"{ByteSizeFormatter.Format(result.Root.Size)} (allocated {ByteSizeFormatter.Format(result.Root.Allocated)}) " +

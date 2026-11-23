@@ -295,4 +295,60 @@ public class MainWindowViewModelTests
         vm.Bar.Bars[^1].Entry.Kind.Should().Be(BarKind.Others);
         vm.Bar.Bars[^1].Label.Should().Be("Others (2)");
     }
+
+    [Fact]
+    public async Task Back_and_forward_follow_the_visited_folders()
+    {
+        var vm = await ScannedAsync();
+        vm.BackCommand.CanExecute(null).Should().BeFalse();
+
+        vm.Pie.OpenSliceCommand.Execute(vm.Pie.Slices.Single(x => x.Label == "big"));
+        vm.Pie.OpenSliceCommand.Execute(vm.Pie.Slices.Single(x => x.Label == "sub"));
+        vm.Pie.Directory!.Name.Should().Be("sub");
+
+        vm.BackCommand.Execute(null);
+        vm.Pie.Directory!.Name.Should().Be("big");
+        vm.BackCommand.Execute(null);
+        vm.Pie.Directory!.FullPath.Should().Be(TestTrees.Root);
+        vm.BackCommand.CanExecute(null).Should().BeFalse();
+        vm.ForwardCommand.CanExecute(null).Should().BeTrue();
+
+        vm.ForwardCommand.Execute(null);
+        vm.Tree.SelectedRow!.Name.Should().Be("big");
+        vm.Path.Should().Be(TestTrees.P("big"));
+    }
+
+    [Fact]
+    public async Task New_navigation_after_back_clears_forward()
+    {
+        var vm = await ScannedAsync();
+        vm.Pie.OpenSliceCommand.Execute(vm.Pie.Slices.Single(x => x.Label == "big"));
+        vm.BackCommand.Execute(null);
+
+        vm.Pie.OpenSliceCommand.Execute(vm.Pie.Slices.Single(x => x.Label == "small"));
+
+        vm.ForwardCommand.CanExecute(null).Should().BeFalse();
+        vm.BackCommand.Execute(null);
+        vm.Pie.Directory!.FullPath.Should().Be(TestTrees.Root);
+    }
+
+    [Fact]
+    public async Task Selecting_files_in_the_same_folder_adds_no_history()
+    {
+        var vm = await ScannedAsync();
+        vm.Tree.SelectedRow = vm.Tree.Rows.Single(r => r.Name == "top.bin");
+
+        vm.BackCommand.CanExecute(null).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_new_scan_resets_the_history()
+    {
+        var vm = await ScannedAsync();
+        vm.Pie.OpenSliceCommand.Execute(vm.Pie.Slices.Single(x => x.Label == "big"));
+
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        vm.BackCommand.CanExecute(null).Should().BeFalse();
+    }
 }
