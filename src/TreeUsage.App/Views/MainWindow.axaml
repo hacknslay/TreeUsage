@@ -208,6 +208,11 @@
                  SelectedItem="{Binding Tree.SelectedRow}"
                  KeyDown="OnTreeKeyDown"
                  DoubleTapped="OnTreeDoubleTapped">
+          <ListBox.ContextMenu>
+            <ContextMenu x:Name="TreeContextMenu">
+              <MenuItem x:Name="TrashMenuItem" Header="Move to trash" Command="{Binding DeleteCommand}" InputGesture="Delete" />
+            </ContextMenu>
+          </ListBox.ContextMenu>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:TreeRowViewModel">
               <Grid ColumnDefinitions="*,90,110,64,90" ToolTip.Tip="{Binding ToolTip}" Background="Transparent">

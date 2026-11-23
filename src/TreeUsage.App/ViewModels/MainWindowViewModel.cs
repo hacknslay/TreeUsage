@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TreeUsage.App.Navigation;
 using TreeUsage.App.Settings;
+using TreeUsage.Core.Deletion;
 using TreeUsage.Core.Drives;
 using TreeUsage.Core.Formatting;
 using TreeUsage.Core.Model;
@@ -17,6 +18,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly ScanOptions _scanOptions;
     private readonly ScanSettings? _scanSettings;
     private readonly ISettingsStore? _store;
+    private readonly DeletionServices? _deletion;
     private bool _restoringView;
     private readonly NavigationHistory<DirectoryNode> _history = new();
     private bool _navigatingHistory;
@@ -26,6 +28,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private string _path;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
     private bool _isScanning;
 
     [ObservableProperty]
@@ -47,8 +50,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         ScanOptions scanOptions,
         ChartSettings? chartSettings = null,
         ScanSettings? scanSettings = null,
-        ISettingsStore? store = null)
+        ISettingsStore? store = null,
+        DeletionServices? deletion = null)
     {
+        _deletion = deletion;
         _scanner = scanner;
         _driveProvider = driveProvider;
         _scanOptions = scanOptions;
@@ -67,6 +72,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             {
                 SyncPathWithSelection();
                 UpdateCharts();
+                DeleteCommand.NotifyCanExecuteChanged();
             }
         };
         RefreshDrives();
@@ -249,6 +255,47 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
         BackCommand.NotifyCanExecuteChanged();
         ForwardCommand.NotifyCanExecuteChanged();
+    }
+
+    public bool CanDelete => _deletion is not null && !IsScanning && Tree.SelectedRow is not null;
+
+    /// <summary>Moves the selected file or folder to the trash after checks and confirmation.</summary>
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private async Task DeleteAsync()
+    {
+        if (_deletion is null || Tree.SelectedRow?.Node is not { } node)
+        {
+            return;
+        }
+
+        var reason = DeletionGuard.Check(node.FullPath, Tree.Root?.FullPath, _deletion.ProtectedPaths);
+        if (reason is not null)
+        {
+            StatusText = $"Cannot move \"{node.Name}\" to the trash: {reason}";
+            return;
+        }
+
+        var request = node is DirectoryNode d
+            ? new DeleteRequest(d.FullPath, d.Name, true, Tree.Metric.ValueOf(d), d.FileCount, d.FolderCount)
+            : new DeleteRequest(node.FullPath, node.Name, false, Tree.Metric.ValueOf(node), 1, 0);
+        if (!await _deletion.Confirmation.ConfirmAsync(request))
+        {
+            StatusText = "Nothing was deleted.";
+            return;
+        }
+
+        var result = await Task.Run(() => _deletion.Trash.MoveToTrash(request.Path));
+        if (!result.Success)
+        {
+            StatusText = $"Could not move \"{request.Name}\" to the trash: {result.Error}";
+            return;
+        }
+
+        var parent = node.Parent;
+        parent?.RemoveChild(node);
+        Tree.Refresh(parent);
+        UpdateCharts();
+        StatusText = $"Moved \"{request.Name}\" ({request.SizeText}) to the trash.";
     }
 
     /// <summary>True if <paramref name="node"/> still belongs to the loaded scan (not deleted, not from an older scan).</summary>

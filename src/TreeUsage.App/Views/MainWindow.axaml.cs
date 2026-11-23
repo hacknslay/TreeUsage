@@ -60,6 +60,10 @@ public partial class MainWindow : Window
                 vm.Tree.NavigateLeft();
                 e.Handled = true;
                 break;
+            case Key.Delete when vm.DeleteCommand.CanExecute(null):
+                vm.DeleteCommand.Execute(null);
+                e.Handled = true;
+                break;
             case Key.Enter when vm.Tree.SelectedRow is { } row:
                 vm.Tree.Toggle(row);
                 e.Handled = true;

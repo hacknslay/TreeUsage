@@ -1,9 +1,12 @@
 using System.IO.Abstractions;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using Microsoft.Extensions.DependencyInjection;
 using TreeUsage.Core.Drives;
 using TreeUsage.Core.Scanning;
 using TreeUsage.Platform;
 using TreeUsage.Platform.Drives;
+using TreeUsage.Platform.Trash;
 using TreeUsage.App.Settings;
 using TreeUsage.App.Theming;
 using TreeUsage.App.ViewModels;
@@ -22,6 +25,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDiskScanner, DiskScanner>();
         services.AddSingleton<IDriveProvider, DriveProvider>();
         services.AddSingleton(_ => PlatformScanDefaults.CreateOptions());
+        services.AddSingleton(_ => new DeletionServices(
+            TrashServiceFactory.CreateForCurrentPlatform(),
+            PlatformProtectedPaths.CreateForCurrentPlatform(),
+            new DialogDeleteConfirmation(() =>
+                (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow)));
 
         // Settings and theming
         services.AddSingleton<ISettingsStore>(sp => new JsonSettingsStore(sp.GetRequiredService<IFileSystem>()));
