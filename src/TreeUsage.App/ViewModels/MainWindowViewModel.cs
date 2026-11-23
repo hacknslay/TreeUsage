@@ -32,7 +32,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private ScanResult? _lastResult;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPieView), nameof(IsBarView))]
+    [NotifyPropertyChangedFor(nameof(IsPieView), nameof(IsBarView), nameof(IsTreemapView))]
     private ChartView _chartView = ChartView.Pie;
 
     public MainWindowViewModel(
@@ -50,6 +50,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Bar = new BarChartViewModel(chartSettings);
         Pie.NavigationRequested += (_, directory) => Tree.SelectNode(directory);
         Bar.NavigationRequested += (_, directory) => Tree.SelectNode(directory);
+        Treemap.NavigationRequested += (_, directory) => Tree.SelectNode(directory);
         Tree.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(DirectoryTreeViewModel.SelectedRow))
@@ -64,6 +65,20 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public PieChartViewModel Pie { get; }
 
     public BarChartViewModel Bar { get; }
+
+    public TreemapViewModel Treemap { get; } = new();
+
+    public bool IsTreemapView
+    {
+        get => ChartView == ChartView.Treemap;
+        set
+        {
+            if (value)
+            {
+                ChartView = ChartView.Treemap;
+            }
+        }
+    }
 
     public bool IsPieView
     {
@@ -126,6 +141,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         var freeSpace = directory is null ? 0 : FreeSpaceOf(directory);
         Pie.Show(directory, Tree.Metric, freeSpace);
         Bar.Show(directory, Tree.Metric, freeSpace);
+        Treemap.Show(directory, Tree.Metric);
         OnPropertyChanged(nameof(CanGoUp));
         GoUpCommand.NotifyCanExecuteChanged();
     }

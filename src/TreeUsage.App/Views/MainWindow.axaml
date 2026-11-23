@@ -270,6 +270,8 @@
                                IsChecked="{Binding IsPieView}" ToolTip.Tip="Pie chart" />
                   <RadioButton x:Name="BarViewButton" Classes="segment" GroupName="chartView" Content="Bar"
                                IsChecked="{Binding IsBarView}" ToolTip.Tip="Bar chart of the largest entries" />
+                  <RadioButton x:Name="TreemapViewButton" Classes="segment" GroupName="chartView" Content="Treemap"
+                               IsChecked="{Binding IsTreemapView}" ToolTip.Tip="Treemap of all files and folders" />
                 </StackPanel>
               </Border>
             </StackPanel>
@@ -358,6 +360,54 @@
                 </ItemsControl>
               </ScrollViewer>
             </Border>
+          </Grid>
+
+          <!-- Treemap view -->
+          <Grid Grid.Row="1" Grid.RowSpan="2" RowDefinitions="Auto,*,Auto,Auto" Margin="0,12,0,0"
+                IsVisible="{Binding IsTreemapView}">
+            <DockPanel>
+              <Border DockPanel.Dock="Right" Background="{DynamicResource ControlBrush}" CornerRadius="6" Padding="2"
+                      VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                  <RadioButton x:Name="ColorByFolderButton" Classes="segment" GroupName="treemapColor" Content="Folders"
+                               IsChecked="{Binding Treemap.IsFolderColoring}" ToolTip.Tip="Color by top-level folder" />
+                  <RadioButton x:Name="ColorByTypeButton" Classes="segment" GroupName="treemapColor" Content="File types"
+                               IsChecked="{Binding Treemap.IsFileTypeColoring}" ToolTip.Tip="Color by file extension" />
+                </StackPanel>
+              </Border>
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding Treemap.Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="secondary" Text="{Binding Treemap.Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </DockPanel>
+            <Border Grid.Row="1" Margin="0,12,0,0" MinHeight="200" ClipToBounds="True" CornerRadius="6"
+                    Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1">
+              <controls:TreemapChart x:Name="Treemap"
+                                     Chart="{Binding Treemap}"
+                                     Version="{Binding Treemap.Version}"
+                                     FrameBrush="{DynamicResource PanelAltBrush}"
+                                     GapBrush="{DynamicResource CardBrush}"
+                                     LabelBrush="{DynamicResource TextSecondaryBrush}"
+                                     HoverBrush="{DynamicResource TextPrimaryBrush}" />
+            </Border>
+            <TextBlock Grid.Row="2" Classes="secondary" FontSize="12" Margin="2,8,0,0"
+                       Text="{Binding Treemap.HoverText}" TextTrimming="CharacterEllipsis" />
+            <ItemsControl Grid.Row="3" x:Name="TreemapLegend" Margin="0,8,0,0" ItemsSource="{Binding Treemap.Legend}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TreemapLegendItem">
+                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,14,2">
+                    <controls:ChartSwatch Width="10" Height="10" Item="{Binding}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Label}" FontSize="12" MaxWidth="160" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="secondary" Text="{Binding SizeText}" FontSize="12" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </Grid>
         </Grid>
       </Border>
