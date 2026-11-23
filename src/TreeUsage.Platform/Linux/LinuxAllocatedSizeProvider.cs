@@ -12,8 +12,6 @@ namespace TreeUsage.Platform.Linux;
 [SupportedOSPlatform("linux")]
 public sealed partial class LinuxAllocatedSizeProvider : IAllocatedSizeProvider
 {
-    private const int AtFdCwd = -100;
-    private const int AtSymlinkNoFollow = 0x100;
     private const uint StatxBasicStats = 0x07ff;
     private const uint StatxBlocks = 0x0400;
     private const uint StatxIno = 0x0100;
@@ -33,18 +31,18 @@ public sealed partial class LinuxAllocatedSizeProvider : IAllocatedSizeProvider
         FileIdentity? identity = null;
         if ((stx.Mask & (StatxNlink | StatxIno)) == (StatxNlink | StatxIno) && stx.Nlink > 1)
         {
-            var device = ((ulong)stx.DevMajor << 32) | stx.DevMinor;
+            var device = stx.Device;
             identity = new FileIdentity(device, stx.Ino);
         }
 
         return new FileAllocationInfo(allocated, identity);
     }
 
-    private bool TryStatx(string path, out StatxBuffer buffer)
+    private bool TryStatx(string path, out LinuxNative.StatxBuffer buffer)
     {
         try
         {
-            return Statx(AtFdCwd, path, AtSymlinkNoFollow, StatxBasicStats, out buffer) == 0;
+            return LinuxNative.Statx(LinuxNative.AtFdCwd, path, LinuxNative.AtSymlinkNoFollow, StatxBasicStats, out buffer) == 0;
         }
         catch (EntryPointNotFoundException)
         {
@@ -53,27 +51,5 @@ public sealed partial class LinuxAllocatedSizeProvider : IAllocatedSizeProvider
             buffer = default;
             return false;
         }
-    }
-
-    [LibraryImport("libc", EntryPoint = "statx", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
-    private static partial int Statx(int dirFd, string path, int flags, uint mask, out StatxBuffer buffer);
-
-    /// <summary>Layout of <c>struct statx</c> (256 bytes, see linux/stat.h).</summary>
-    [StructLayout(LayoutKind.Explicit, Size = 256)]
-    internal struct StatxBuffer
-    {
-        [FieldOffset(0)] public uint Mask;
-        [FieldOffset(4)] public uint BlkSize;
-        [FieldOffset(8)] public ulong Attributes;
-        [FieldOffset(16)] public uint Nlink;
-        [FieldOffset(20)] public uint Uid;
-        [FieldOffset(24)] public uint Gid;
-        [FieldOffset(28)] public ushort Mode;
-        [FieldOffset(32)] public ulong Ino;
-        [FieldOffset(40)] public ulong Size;
-        [FieldOffset(48)] public ulong Blocks;
-        [FieldOffset(56)] public ulong AttributesMask;
-        [FieldOffset(136)] public uint DevMajor;
-        [FieldOffset(140)] public uint DevMinor;
     }
 }
