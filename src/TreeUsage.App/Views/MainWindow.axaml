@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TreeUsage.App.ViewModels"
+        xmlns:controls="using:TreeUsage.App.Controls"
         x:Class="TreeUsage.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Title}"
@@ -88,6 +89,15 @@
       <Setter Property="CornerRadius" Value="3" />
       <Setter Property="Foreground" Value="{DynamicResource BarFillBrush}" />
       <Setter Property="Background" Value="{DynamicResource BarTrackBrush}" />
+    </Style>
+    <Style Selector="Button.legend">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Button.legend:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
     </Style>
     <Style Selector="GridSplitter">
       <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
@@ -225,16 +235,60 @@
 
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
 
-      <!-- Right: chart area (charts follow in M3-M5) -->
-      <Border Grid.Column="2" Padding="20" Background="{DynamicResource PanelAltBrush}">
-        <StackPanel Spacing="14">
-          <TextBlock Classes="header" Text="CHART" />
-          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource DividerBrush}"
-                  BorderThickness="1" CornerRadius="8" Padding="14,12">
-            <TextBlock Text="{Binding SelectedSummary}" TextWrapping="Wrap" LineHeight="20" />
+      <!-- Right: chart area -->
+      <Border Grid.Column="2" Padding="20,16" Background="{DynamicResource PanelAltBrush}">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <DockPanel Grid.Row="0">
+            <Button DockPanel.Dock="Right" Content="Up" Command="{Binding Pie.GoUpCommand}"
+                    IsEnabled="{Binding Pie.CanGoUp}" Padding="12,3"
+                    ToolTip.Tip="Show the parent folder" />
+            <TextBlock Classes="header" Text="CHART" />
+          </DockPanel>
+
+          <Grid Grid.Row="1" MinHeight="220" Margin="0,8">
+            <controls:PieChart x:Name="Pie"
+                               Slices="{Binding Pie.Slices}"
+                               HoveredSlice="{Binding Pie.HoveredSlice}"
+                               OpenSliceCommand="{Binding Pie.OpenSliceCommand}"
+                               CenterCommand="{Binding Pie.GoUpCommand}"
+                               GapBrush="{DynamicResource PanelAltBrush}"
+                               TrackBrush="{DynamicResource BarTrackBrush}" />
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="170"
+                        IsHitTestVisible="False" Spacing="2">
+              <TextBlock Text="{Binding Pie.CenterTitle}" FontWeight="SemiBold" HorizontalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding Pie.CenterValue}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <TextBlock Classes="secondary" Text="{Binding Pie.CenterDetail}" FontSize="11"
+                         TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Grid>
+
+          <Border Grid.Row="2" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource DividerBrush}"
+                  BorderThickness="1" CornerRadius="8" Padding="6" MaxHeight="260">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl x:Name="Legend" ItemsSource="{Binding Pie.Slices}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PieSliceViewModel">
+                    <Button Classes="legend" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).Pie.OpenSliceCommand}"
+                            CommandParameter="{Binding}"
+                            ToolTip.Tip="{Binding ToolTip}"
+                            PointerEntered="OnLegendPointerEntered" PointerExited="OnLegendPointerExited">
+                      <Grid ColumnDefinitions="12,*,80,56">
+                        <controls:ChartSwatch Width="12" Height="12" Slice="{Binding}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Label}" Margin="10,0,0,0"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding SizeText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Classes="secondary" Text="{Binding PercentText}"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
           </Border>
-          <TextBlock Classes="secondary" Text="Pie, bar and treemap charts will be shown here." FontStyle="Italic" />
-        </StackPanel>
+        </Grid>
       </Border>
     </Grid>
   </DockPanel>

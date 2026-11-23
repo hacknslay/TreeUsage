@@ -45,6 +45,10 @@ public sealed record ThemePalette
     public required Color BarTrack { get; init; }
     public required Color Warning { get; init; }
     public required Color FolderIcon { get; init; }
+
+    // Charts
+    /// <summary>Categorical colors for chart slices/series (at least 3:1 against panels and cards).</summary>
+    public required IReadOnlyList<Color> ChartSeries { get; init; }
 }
 
 /// <summary>The four built-in themes.</summary>
@@ -82,6 +86,7 @@ public static class ThemePalettes
         BarTrack = Color.Parse("#2A2F36"),
         Warning = Color.Parse("#E8B04B"),
         FolderIcon = Color.Parse("#C9A46A"),
+        ChartSeries = [Color.Parse("#3DBE8B"), Color.Parse("#4C9AFF"), Color.Parse("#E8B04B"), Color.Parse("#E5677A"), Color.Parse("#9B7BE0"), Color.Parse("#2BB3C0"), Color.Parse("#D98C5F"), Color.Parse("#8FBF5A")],
     };
 
     public static ThemePalette MidnightAzure { get; } = new()
@@ -116,6 +121,7 @@ public static class ThemePalettes
         BarTrack = Color.Parse("#22303F"),
         Warning = Color.Parse("#F2A65A"),
         FolderIcon = Color.Parse("#7E9BC0"),
+        ChartSeries = [Color.Parse("#4C9AFF"), Color.Parse("#3DBE8B"), Color.Parse("#F2A65A"), Color.Parse("#E5677A"), Color.Parse("#A58BEA"), Color.Parse("#36C2CF"), Color.Parse("#D9C25F"), Color.Parse("#8FBF5A")],
     };
 
     public static ThemePalette NordicLight { get; } = new()
@@ -150,6 +156,7 @@ public static class ThemePalettes
         BarTrack = Color.Parse("#E6E9ED"),
         Warning = Color.Parse("#B4540A"),
         FolderIcon = Color.Parse("#D9A441"),
+        ChartSeries = [Color.Parse("#0F7B6C"), Color.Parse("#2F6FD0"), Color.Parse("#B4630A"), Color.Parse("#C2405A"), Color.Parse("#7656C9"), Color.Parse("#1C7F8C"), Color.Parse("#8A6D00"), Color.Parse("#4D8A2A")],
     };
 
     public static ThemePalette CharcoalCopper { get; } = new()
@@ -184,6 +191,7 @@ public static class ThemePalettes
         BarTrack = Color.Parse("#322C27"),
         Warning = Color.Parse("#E8B86A"),
         FolderIcon = Color.Parse("#B8936A"),
+        ChartSeries = [Color.Parse("#D4894A"), Color.Parse("#6FA8DC"), Color.Parse("#8FBF5A"), Color.Parse("#E5677A"), Color.Parse("#B08FD9"), Color.Parse("#4FB8B0"), Color.Parse("#E8B86A"), Color.Parse("#C97B9E")],
     };
 
     /// <summary>All concrete themes in display order.</summary>

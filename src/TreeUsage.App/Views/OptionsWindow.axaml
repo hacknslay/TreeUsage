@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TreeUsage.App.ViewModels"
+        xmlns:settings="using:TreeUsage.App.Settings"
         x:Class="TreeUsage.App.Views.OptionsWindow"
         x:DataType="vm:OptionsViewModel"
         Title="Options"
@@ -23,6 +24,18 @@
       </ComboBox>
       <TextBlock Text="{Binding SelectedTheme.Description}" TextWrapping="Wrap" FontSize="12"
                  Foreground="{DynamicResource TextSecondaryBrush}" />
+    </StackPanel>
+    <TextBlock Text="CHARTS" FontSize="11" FontWeight="SemiBold" LetterSpacing="0.6"
+               Foreground="{DynamicResource TextSecondaryBrush}" />
+    <StackPanel Spacing="6">
+      <Label Content="Group pie slices smaller than (%)" Target="ThresholdBox" Padding="0" />
+      <NumericUpDown x:Name="ThresholdBox" HorizontalAlignment="Left" Width="160"
+                     Value="{Binding PieOthersThresholdPercent}"
+                     Minimum="{x:Static settings:ChartSettings.MinOthersThresholdPercent}"
+                     Maximum="{x:Static settings:ChartSettings.MaxOthersThresholdPercent}"
+                     Increment="0.5" FormatString="0.0" />
+      <TextBlock Text="Smaller slices are combined into &quot;Others&quot;. 0 shows up to 12 individual slices."
+                 TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
     </StackPanel>
     <Button Content="Close" HorizontalAlignment="Right" MinWidth="80" IsDefault="True" IsCancel="True"
             Click="OnCloseClick" />

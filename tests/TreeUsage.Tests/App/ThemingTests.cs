@@ -59,6 +59,14 @@ public class ThemePaletteTests
             Contrast(p.Warning, surface).Should().BeGreaterThanOrEqualTo(4.5, "warning text on {0}", surface);
         }
 
+        p.ChartSeries.Should().HaveCount(ThemeResources.ChartSeriesCount);
+        p.ChartSeries.Should().OnlyHaveUniqueItems();
+        foreach (var color in p.ChartSeries)
+        {
+            Contrast(color, p.PanelAlt).Should().BeGreaterThanOrEqualTo(3, "chart color {0} on the chart panel", color);
+            Contrast(color, p.Card).Should().BeGreaterThanOrEqualTo(3, "chart color {0} on cards", color);
+        }
+
         Contrast(p.OnAccent, p.Accent).Should().BeGreaterThanOrEqualTo(4.5, "button label on accent");
         Contrast(p.SelectionText, p.Selection).Should().BeGreaterThanOrEqualTo(7, "selected row text");
         Contrast(p.TextSecondary, p.Selection).Should().BeGreaterThanOrEqualTo(3, "secondary text in a selected row");

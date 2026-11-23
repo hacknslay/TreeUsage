@@ -7,7 +7,8 @@ Sprache: Kommunikation auf Deutsch, Code, Bezeichner, Kommentare und Commit-Mess
 ## Stack
 - .NET 8 (LTS), C# mit `Nullable` aktiviert, `TreatWarningsAsErrors`
 - UI: Avalonia UI, MVVM mit CommunityToolkit.Mvvm, DI über Microsoft.Extensions.DependencyInjection
-- Charts: Pie/Bar mit ScottPlot 5 (oder LiveCharts2), Treemap als eigenes SkiaSharp-Rendering (Squarified-Algorithmus)
+- Charts: eigenes Rendering ohne Chart-Bibliothek (entschieden in M3). Layout-Logik in `TreeUsage.Charts` (z. B. `PieLayout`), Zeichnen als Avalonia-Controls in `App/Controls` (`PieChart`). Treemap ebenso (Squarified-Algorithmus). ScottPlot ab 5.1 braucht Avalonia 12, daher nicht genutzt.
+- Chart-Farben: `ThemePalette.ChartSeries` (8 Farben je Theme, ≥ 3:1 gegen Panel/Karte), Ressourcen `ChartSeries{n}Brush`, `ChartOthersBrush`, `ChartFreeBrush`.
 - Persistenz: SQLite (Microsoft.Data.Sqlite) für die History
 - Tests: xUnit, FluentAssertions, System.IO.Abstractions
 
@@ -19,7 +20,7 @@ src/
   TreeUsage.Platform  OS-spezifisch hinter Interfaces: Allocated Size, Laufwerke, Papierkorb/Löschen, Datei im Dateimanager öffnen.
   TreeUsage.Charts    Layout-Logik ohne UI: PieLayout, BarLayout, TreemapLayout.
   TreeUsage.Data      SQLite, History-Repository.
-  TreeUsage.App       Avalonia: Views, ViewModels, Toolbar.
+  TreeUsage.App       Avalonia: Views, ViewModels, Toolbar, Theming/ (Farbthemes), Settings/ (Benutzereinstellungen).
 tests/
   TreeUsage.Tests
 ```
@@ -32,6 +33,14 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 - Dateien/Ordner löschen: nur in den Papierkorb, mit Bestätigungsdialog, Systempfade gesperrt
 - Scan: zuerst normaler paralleler Scan; Windows-MFT-Direktzugriff erst in einer späteren Phase
 - Referenz-UI: `TreeUsage_UI.png` (im Claude-Projekt „Software TreeUsage"), Nachbau nur sinngemäß
+
+## Themes und Einstellungen
+- Vier Farbthemes: Graphite & Emerald, Midnight & Azure, Nordic Light (einziges helles), Charcoal & Copper.
+- Default ist `AppTheme.System`: folgt dem Dark Mode des Betriebssystems (dunkel → Graphite & Emerald, hell → Nordic Light) und reagiert auf Änderungen zur Laufzeit. Erkennung über Avalonias `PlatformSettings` (Linux: Freedesktop-Portal `color-scheme`).
+- Farben stehen nur in `Theming/ThemePalette.cs`. `ThemeResources` erzeugt daraus die App-Brushes (`AppBackgroundBrush`, `TextPrimaryBrush`, `AccentBrush` …) und überschreibt die Fluent-Ressourcen (Buttons, TextBox, ToggleSwitch, ComboBox, ToolTip, `SystemAccentColor`). `ThemeService` setzt das Theme zur Laufzeit.
+- In XAML keine festen Farben: immer `{DynamicResource …Brush}`. Neue Farbe = Feld in `ThemePalette` für alle vier Themes + Eintrag in `ThemeResources` (+ `AppBrushKeys`).
+- Kontraste werden in `ThemingTests` geprüft (Text ≥ 7:1, Sekundärtext/Warnung ≥ 4.5:1, Text auf Akzent ≥ 4.5:1); neue Paletten müssen das bestehen.
+- Theme-Wahl im Optionsdialog (Toolbar „Options“), gespeichert als JSON über `JsonSettingsStore` in `~/.config/TreeUsage/settings.json` (Windows: `%APPDATA%\TreeUsage`). Fehlende oder kaputte Datei → Defaults, Speicherfehler brechen die App nicht ab.
 
 ## Fachliche Regeln
 - Es gibt `Size` (logisch) und `Allocated` (auf dem Datenträger belegt). Windows: GetCompressedFileSize/Clustergröße. Linux: `st_blocks * 512`.
@@ -49,7 +58,7 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 - M3 Pie Chart (Others, Free Space, Drilldown per Klick)
 - M4 Bar Chart (Top-N pro Ebene)
 - M5 Treemap (SkiaSharp, Hover-Tooltip, Drilldown, Farbe nach Ordner oder Dateityp)
-- M6 Komfort: Zurück/Vor/Hoch, Zoom, Export (PNG), Einstellungen, Löschen (Papierkorb)
+- M6 Komfort: Zurück/Vor/Hoch, Zoom, Export (PNG), Einstellungen (Optionsdialog + Settings-Store existieren bereits, bisher nur Theme), Löschen (Papierkorb)
 - M7 Tabs: Details, Extensions, Users, Age of Files, Top Files
 - M8 History mit SQLite (Scans speichern und vergleichen)
 - M9 Härtung, Windows-Installer, `.deb`, Doku
@@ -65,6 +74,9 @@ MVP = M0 bis M5.
 - Löschfunktionen nie ohne Bestätigung und nie ohne Pfadprüfung implementieren.
 - Kleine, thematisch saubere Commits (Conventional Commits, z. B. `feat(scanner): add allocated size on linux`).
 - Keine neuen NuGet-Pakete ohne kurze Begründung und Lizenzprüfung (nur MIT/Apache/BSD-kompatibel).
+- Tests, die Avalonia-Objekte erzeugen (Brushes, Controls, Fenster), laufen mit `[AvaloniaFact]`/`[AvaloniaTheory]`, sonst stören sie parallel laufende Headless-Tests (Fehler `fonts:SystemFonts`).
+- Die eingebettete Inter-Schrift kennt kein `FontWeight="Medium"`; nur Normal, SemiBold, Bold verwenden (sonst Fallback auf Systemschriften, Headless-Tests schlagen fehl).
+- Render-Tests legen PNGs unter `TestResults/` im Test-Ausgabeordner ab (`main-window.png`, `theme-*.png`) für die Sichtprüfung.
 
 ## Befehle
 ```

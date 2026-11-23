@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\TreeUsage.Core\TreeUsage.Core.csproj" />
     <ProjectReference Include="..\..\src\TreeUsage.Platform\TreeUsage.Platform.csproj" />
+    <ProjectReference Include="..\..\src\TreeUsage.Charts\TreeUsage.Charts.csproj" />
     <ProjectReference Include="..\..\src\TreeUsage.App\TreeUsage.App.csproj" />
   </ItemGroup>
   <ItemGroup>

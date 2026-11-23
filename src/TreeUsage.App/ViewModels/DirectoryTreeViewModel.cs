@@ -129,19 +129,52 @@ public sealed partial class DirectoryTreeViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Expands all ancestors of <paramref name="node"/> and selects its row.</summary>
+    /// <returns>False if the node is not part of the loaded tree.</returns>
+    public bool SelectNode(FileSystemNode node)
+    {
+        var chain = new List<FileSystemNode>();
+        for (FileSystemNode? current = node; current is not null; current = current.Parent)
+        {
+            chain.Add(current);
+        }
+
+        chain.Reverse();
+        if (_root is null || !ReferenceEquals(chain[0], _root))
+        {
+            return false;
+        }
+
+        foreach (var ancestor in chain.Take(chain.Count - 1))
+        {
+            var row = FindRow(ancestor);
+            if (row is null)
+            {
+                return false;
+            }
+
+            Expand(row);
+        }
+
+        var target = FindRow(node);
+        if (target is null)
+        {
+            return false;
+        }
+
+        SelectedRow = target;
+        return true;
+    }
+
+    private TreeRowViewModel? FindRow(FileSystemNode node) => Rows.FirstOrDefault(r => ReferenceEquals(r.Node, node));
+
     partial void OnMetricChanged(SizeMetric value)
     {
         var expanded = Rows.Where(r => r.IsExpanded).Select(r => r.Node).OfType<DirectoryNode>().ToHashSet();
         Rebuild(expanded, SelectedRow?.Node);
     }
 
-    internal long ValueOf(FileSystemNode node) => (node, Metric) switch
-    {
-        (FileNode f, SizeMetric.Allocated) => f.EffectiveAllocated,
-        (FileNode f, _) => f.EffectiveSize,
-        (_, SizeMetric.Allocated) => node.Allocated,
-        _ => node.Size,
-    };
+    internal long ValueOf(FileSystemNode node) => Metric.ValueOf(node);
 
     private void Rebuild(HashSet<DirectoryNode> expanded, FileSystemNode? select)
     {

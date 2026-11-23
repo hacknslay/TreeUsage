@@ -13,7 +13,14 @@ public static class ThemeResources
         "CardBrush", "DividerBrush", "InputBrush", "TextPrimaryBrush", "TextSecondaryBrush", "TextMutedBrush",
         "AccentBrush", "OnAccentBrush", "ControlBrush", "ControlBorderBrush", "RowHoverBrush", "SelectionBrush",
         "SelectionTextBrush", "BarTrackBrush", "BarFillBrush", "WarningBrush", "FolderIconBrush",
+        "ChartOthersBrush", "ChartFreeBrush", .. Enumerable.Range(0, ChartSeriesCount).Select(ChartSeriesKey),
     ];
+
+    /// <summary>Number of categorical chart colors each palette provides.</summary>
+    public const int ChartSeriesCount = 8;
+
+    /// <summary>Resource key of the chart color with the given index (wraps around).</summary>
+    public static string ChartSeriesKey(int index) => $"ChartSeries{index % ChartSeriesCount}Brush";
 
     public static ResourceDictionary Build(ThemePalette p)
     {
@@ -45,6 +52,12 @@ public static class ThemeResources
         Brush("BarFillBrush", p.Accent);
         Brush("WarningBrush", p.Warning);
         Brush("FolderIconBrush", p.FolderIcon);
+        Brush("ChartOthersBrush", p.TextMuted);
+        Brush("ChartFreeBrush", p.BarTrack);
+        for (var i = 0; i < ChartSeriesCount; i++)
+        {
+            Brush(ChartSeriesKey(i), p.ChartSeries[i % p.ChartSeries.Count]);
+        }
 
         // Fluent accent palette
         d["SystemAccentColor"] = p.Accent;
