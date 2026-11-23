@@ -10,7 +10,18 @@ public partial class MainWindow : Window
 {
     public MainWindow() => InitializeComponent();
 
+    /// <summary>Creates the options dialog; set by the composition root.</summary>
+    public Func<Window>? OptionsWindowFactory { get; init; }
+
     private MainWindowViewModel? ViewModel => DataContext as MainWindowViewModel;
+
+    private async void OnOptionsClick(object? sender, RoutedEventArgs e)
+    {
+        if (OptionsWindowFactory is { } factory)
+        {
+            await factory().ShowDialog(this);
+        }
+    }
 
     private async void OnBrowseClick(object? sender, RoutedEventArgs e)
     {

@@ -4,6 +4,8 @@ using TreeUsage.Core.Drives;
 using TreeUsage.Core.Scanning;
 using TreeUsage.Platform;
 using TreeUsage.Platform.Drives;
+using TreeUsage.App.Settings;
+using TreeUsage.App.Theming;
 using TreeUsage.App.ViewModels;
 using TreeUsage.App.Views;
 
@@ -21,13 +23,23 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDriveProvider, DriveProvider>();
         services.AddSingleton(_ => PlatformScanDefaults.CreateOptions());
 
+        // Settings and theming
+        services.AddSingleton<ISettingsStore>(sp => new JsonSettingsStore(sp.GetRequiredService<IFileSystem>()));
+        services.AddSingleton<ThemeService>();
+
         // View models
         services.AddSingleton<MainWindowViewModel>();
+        services.AddTransient<OptionsViewModel>();
 
         // Views
+        services.AddTransient(sp => new OptionsWindow
+        {
+            DataContext = sp.GetRequiredService<OptionsViewModel>(),
+        });
         services.AddSingleton(sp => new MainWindow
         {
             DataContext = sp.GetRequiredService<MainWindowViewModel>(),
+            OptionsWindowFactory = sp.GetRequiredService<OptionsWindow>,
         });
 
         return services;

@@ -1,0 +1,30 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TreeUsage.App.ViewModels"
+        x:Class="TreeUsage.App.Views.OptionsWindow"
+        x:DataType="vm:OptionsViewModel"
+        Title="Options"
+        Width="460" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource PanelAltBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+  <StackPanel Margin="20" Spacing="16">
+    <TextBlock Text="APPEARANCE" FontSize="11" FontWeight="SemiBold" LetterSpacing="0.6"
+               Foreground="{DynamicResource TextSecondaryBrush}" />
+    <StackPanel Spacing="6">
+      <Label Content="Theme" Target="ThemeBox" Padding="0" />
+      <ComboBox x:Name="ThemeBox" HorizontalAlignment="Stretch"
+                ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ThemeOption">
+            <TextBlock Text="{Binding DisplayName}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <TextBlock Text="{Binding SelectedTheme.Description}" TextWrapping="Wrap" FontSize="12"
+                 Foreground="{DynamicResource TextSecondaryBrush}" />
+    </StackPanel>
+    <Button Content="Close" HorizontalAlignment="Right" MinWidth="80" IsDefault="True" IsCancel="True"
+            Click="OnCloseClick" />
+  </StackPanel>
+</Window>
