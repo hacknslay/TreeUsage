@@ -270,6 +270,9 @@
       <Border Grid.Column="2" Padding="20,16" Background="{DynamicResource PanelAltBrush}">
         <Grid RowDefinitions="Auto,*,Auto">
           <DockPanel Grid.Row="0">
+            <Button x:Name="ExportButton" DockPanel.Dock="Right" Content="Export PNG" Padding="12,3"
+                    Click="OnExportClick" IsEnabled="{Binding LastResult, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    ToolTip.Tip="Save the visible chart as PNG image" />
             <StackPanel Orientation="Horizontal" Spacing="12">
               <TextBlock Classes="header" Text="CHART" />
               <Border Background="{DynamicResource ControlBrush}" CornerRadius="6" Padding="2">
@@ -286,7 +289,7 @@
           </DockPanel>
 
           <!-- Pie view -->
-          <Grid Grid.Row="1" Grid.RowSpan="2" RowDefinitions="*,Auto" IsVisible="{Binding IsPieView}">
+          <Grid x:Name="PieView" Grid.Row="1" Grid.RowSpan="2" RowDefinitions="*,Auto" IsVisible="{Binding IsPieView}">
           <Grid Grid.Row="0" MinHeight="220" Margin="0,8">
             <controls:PieChart x:Name="Pie"
                                Slices="{Binding Pie.Slices}"
@@ -333,7 +336,7 @@
           </Grid>
 
           <!-- Bar view -->
-          <Grid Grid.Row="1" Grid.RowSpan="2" RowDefinitions="Auto,*" Margin="0,12,0,0" IsVisible="{Binding IsBarView}">
+          <Grid x:Name="BarView" Grid.Row="1" Grid.RowSpan="2" RowDefinitions="Auto,*" Margin="0,12,0,0" IsVisible="{Binding IsBarView}">
             <StackPanel Spacing="2">
               <TextBlock Text="{Binding Bar.Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
               <TextBlock Classes="secondary" Text="{Binding Bar.Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis" />
@@ -371,7 +374,7 @@
           </Grid>
 
           <!-- Treemap view -->
-          <Grid Grid.Row="1" Grid.RowSpan="2" RowDefinitions="Auto,*,Auto,Auto" Margin="0,12,0,0"
+          <Grid x:Name="TreemapView" Grid.Row="1" Grid.RowSpan="2" RowDefinitions="Auto,*,Auto,Auto" Margin="0,12,0,0"
                 IsVisible="{Binding IsTreemapView}">
             <DockPanel>
               <Border DockPanel.Dock="Right" Background="{DynamicResource ControlBrush}" CornerRadius="6" Padding="2"

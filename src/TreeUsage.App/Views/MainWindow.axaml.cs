@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using TreeUsage.App.Controls;
 using TreeUsage.App.ViewModels;
 
 namespace TreeUsage.App.Views;
@@ -95,6 +96,47 @@ public partial class MainWindow : Window
         if (ViewModel is { } vm)
         {
             vm.Pie.HoveredSlice = null;
+        }
+    }
+
+    /// <summary>The visible chart view (pie, bar or treemap), as rendered by the export.</summary>
+    internal Control? VisibleChartView => ViewModel?.ChartView switch
+    {
+        ChartView.Bar => BarView,
+        ChartView.Treemap => TreemapView,
+        _ => PieView,
+    };
+
+    private async void OnExportClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm || VisibleChartView is not { } chart)
+        {
+            return;
+        }
+
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export chart as PNG",
+            SuggestedFileName = ChartExporter.SuggestFileName(vm.ChartDirectory?.Name, vm.ChartView, DateTime.Now),
+            DefaultExtension = "png",
+            FileTypeChoices = [FilePickerFileTypes.ImagePng],
+            ShowOverwritePrompt = true,
+        });
+        if (file is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await using var stream = await file.OpenWriteAsync();
+            var background = this.TryFindResource("PanelAltBrush", ActualThemeVariant, out var res) ? res as Avalonia.Media.IBrush : null;
+            var size = ChartExporter.ExportPng(chart, background, stream);
+            vm.StatusText = $"Chart exported to {file.Name} ({size.Width} x {size.Height} px).";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            vm.StatusText = $"Export failed: {ex.Message}";
         }
     }
 }
