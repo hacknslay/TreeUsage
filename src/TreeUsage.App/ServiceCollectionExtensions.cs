@@ -27,10 +27,16 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISettingsStore>(sp => new JsonSettingsStore(sp.GetRequiredService<IFileSystem>()));
         services.AddSingleton<ThemeService>();
         services.AddSingleton(sp => ChartSettings.FromAppSettings(sp.GetRequiredService<ISettingsStore>().Load()));
+        services.AddSingleton(sp => ScanSettings.FromAppSettings(sp.GetRequiredService<ISettingsStore>().Load()));
 
         // View models
         services.AddSingleton<MainWindowViewModel>();
-        services.AddTransient<OptionsViewModel>();
+        services.AddTransient(sp => new OptionsViewModel(
+            sp.GetRequiredService<ThemeService>(),
+            sp.GetRequiredService<ChartSettings>(),
+            sp.GetRequiredService<ISettingsStore>(),
+            sp.GetRequiredService<ScanSettings>(),
+            PlatformScanDefaults.DefaultExcludedPaths));
 
         // Views
         services.AddTransient(sp => new OptionsWindow

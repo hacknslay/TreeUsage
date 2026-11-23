@@ -1,4 +1,6 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using TreeUsage.App.Settings;
 using TreeUsage.App.Theming;
 
@@ -22,11 +24,31 @@ public sealed partial class OptionsViewModel : ViewModelBase
     [ObservableProperty]
     private decimal? _barTopCount;
 
-    public OptionsViewModel(ThemeService themeService, ChartSettings? chartSettings = null, ISettingsStore? store = null)
+    [ObservableProperty]
+    private decimal? _scanParallelism;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddExcludedPathCommand))]
+    private string _newExcludedPath = string.Empty;
+
+    [ObservableProperty]
+    private string? _excludedPathError;
+
+    public OptionsViewModel(
+        ThemeService themeService,
+        ChartSettings? chartSettings = null,
+        ISettingsStore? store = null,
+        ScanSettings? scanSettings = null,
+        IReadOnlyList<string>? defaultExcludedPaths = null)
     {
         _themeService = themeService;
         _store = store;
         ChartSettings = chartSettings ?? new ChartSettings();
+        ScanSettings = scanSettings ?? new ScanSettings();
+        _scanParallelism = ScanSettings.Parallelism;
+        DefaultExcludedPathsText = defaultExcludedPaths is { Count: > 0 }
+            ? "Always excluded: " + string.Join(", ", defaultExcludedPaths)
+            : string.Empty;
         _pieOthersThresholdPercent = ChartSettings.OthersThresholdPercent;
         _barTopCount = ChartSettings.BarTopCount;
         Themes =
@@ -43,6 +65,68 @@ public sealed partial class OptionsViewModel : ViewModelBase
     public IReadOnlyList<ThemeOption> Themes { get; }
 
     public ChartSettings ChartSettings { get; }
+
+    public ScanSettings ScanSettings { get; }
+
+    public ObservableCollection<string> ExcludedPaths => ScanSettings.ExcludedPaths;
+
+    public string DefaultExcludedPathsText { get; }
+
+    partial void OnScanParallelismChanged(decimal? value)
+    {
+        var parallelism = ScanSettings.ClampParallelism((int)Math.Round(value ?? 0));
+        if (parallelism == ScanSettings.Parallelism)
+        {
+            return;
+        }
+
+        ScanSettings.Parallelism = parallelism;
+        _store?.Save(_store.Load() with { ScanParallelism = parallelism });
+    }
+
+    private bool CanAddExcludedPath() => !string.IsNullOrWhiteSpace(NewExcludedPath);
+
+    /// <summary>Adds <see cref="NewExcludedPath"/> (an absolute path) to the exclusions.</summary>
+    [RelayCommand(CanExecute = nameof(CanAddExcludedPath))]
+    private void AddExcludedPath()
+    {
+        var path = NewExcludedPath.Trim();
+        if (!Path.IsPathRooted(path))
+        {
+            ExcludedPathError = "Please enter an absolute path.";
+            return;
+        }
+
+        var trimmed = path.Length > 1 ? path.TrimEnd('/', '\\') : path;
+        if (trimmed.Length == 0)
+        {
+            trimmed = path;
+        }
+
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (ExcludedPaths.Any(p => string.Equals(p, trimmed, comparison)))
+        {
+            ExcludedPathError = "This folder is already excluded.";
+            return;
+        }
+
+        ExcludedPathError = null;
+        ExcludedPaths.Add(trimmed);
+        NewExcludedPath = string.Empty;
+        SaveExcludedPaths();
+    }
+
+    [RelayCommand]
+    private void RemoveExcludedPath(string? path)
+    {
+        if (path is not null && ExcludedPaths.Remove(path))
+        {
+            SaveExcludedPaths();
+        }
+    }
+
+    private void SaveExcludedPaths() =>
+        _store?.Save(_store.Load() with { ExcludedPaths = ExcludedPaths.ToList() });
 
     partial void OnPieOthersThresholdPercentChanged(decimal? value)
     {

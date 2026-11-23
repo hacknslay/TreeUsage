@@ -15,6 +15,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly IDiskScanner _scanner;
     private readonly IDriveProvider _driveProvider;
     private readonly ScanOptions _scanOptions;
+    private readonly ScanSettings? _scanSettings;
+    private readonly ISettingsStore? _store;
+    private bool _restoringView;
     private readonly NavigationHistory<DirectoryNode> _history = new();
     private bool _navigatingHistory;
 
@@ -42,11 +45,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         IDiskScanner scanner,
         IDriveProvider driveProvider,
         ScanOptions scanOptions,
-        ChartSettings? chartSettings = null)
+        ChartSettings? chartSettings = null,
+        ScanSettings? scanSettings = null,
+        ISettingsStore? store = null)
     {
         _scanner = scanner;
         _driveProvider = driveProvider;
         _scanOptions = scanOptions;
+        _scanSettings = scanSettings;
+        _store = store;
         _path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         chartSettings ??= new ChartSettings();
         Pie = new PieChartViewModel(chartSettings);
@@ -63,7 +70,61 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             }
         };
         RefreshDrives();
+        RestoreView();
+        Treemap.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TreemapViewModel.ColorMode))
+            {
+                SaveView();
+            }
+        };
     }
+
+    /// <summary>The options used for the next scan (defaults plus user settings).</summary>
+    public ScanOptions EffectiveScanOptions => _scanSettings?.Apply(_scanOptions) ?? _scanOptions;
+
+    private void RestoreView()
+    {
+        if (_store is null)
+        {
+            return;
+        }
+
+        var settings = _store.Load();
+        _restoringView = true;
+        try
+        {
+            ChartView = settings.ChartView;
+            UseAllocatedSize = settings.UseAllocatedSize;
+            Treemap.ColorMode = settings.TreemapColorMode;
+        }
+        finally
+        {
+            _restoringView = false;
+        }
+    }
+
+    private void SaveView()
+    {
+        if (_store is null || _restoringView)
+        {
+            return;
+        }
+
+        var current = _store.Load();
+        var updated = current with
+        {
+            ChartView = ChartView,
+            UseAllocatedSize = UseAllocatedSize,
+            TreemapColorMode = Treemap.ColorMode,
+        };
+        if (!updated.Equals(current))
+        {
+            _store.Save(updated);
+        }
+    }
+
+    partial void OnChartViewChanged(ChartView value) => SaveView();
 
     public PieChartViewModel Pie { get; }
 
@@ -126,6 +187,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
                 Tree.Metric = metric;
                 OnPropertyChanged();
                 UpdateCharts();
+                SaveView();
             }
         }
     }
@@ -274,7 +336,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
         try
         {
-            var result = await _scanner.ScanAsync(path, _scanOptions, progress, cancellationToken);
+            var result = await _scanner.ScanAsync(path, EffectiveScanOptions, progress, cancellationToken);
             LastResult = result;
             _history.Clear();
             Tree.Load(result.Root);
