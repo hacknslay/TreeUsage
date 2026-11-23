@@ -4,6 +4,238 @@
         x:Class="TreeUsage.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Title}"
-        Width="1200" Height="800"
-        WindowStartupLocation="CenterScreen">
+        Width="1280" Height="800" MinWidth="800" MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+
+  <Window.Resources>
+    <StreamGeometry x:Key="FolderIcon">M2,4 C2,3.45 2.45,3 3,3 L7,3 L9,5 L17,5 C17.55,5 18,5.45 18,6 L18,15 C18,15.55 17.55,16 17,16 L3,16 C2.45,16 2,15.55 2,15 Z</StreamGeometry>
+    <StreamGeometry x:Key="FileIcon">M5,2 L12,2 L16,6 L16,17 C16,17.55 15.55,18 15,18 L5,18 C4.45,18 4,17.55 4,17 L4,3 C4,2.45 4.45,2 5,2 Z M12,2 L12,6 L16,6</StreamGeometry>
+    <StreamGeometry x:Key="ChevronIcon">M0,0 L5,4.5 L0,9 Z</StreamGeometry>
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="Border.toolbar">
+      <Setter Property="Background" Value="{DynamicResource ToolbarBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Border.divider">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Margin" Value="8,4" />
+      <Setter Property="Background" Value="{DynamicResource ControlBorderBrush}" />
+    </Style>
+    <Style Selector="TextBlock.header">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="LetterSpacing" Value="0.6" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+    <Style Selector="TextBlock.hardlink">
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+
+    <!-- Lists: muted rows, subtle hover, selection with an accent strip on the left -->
+    <Style Selector="ListBox.tree, ListBox.drives">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.tree ListBoxItem">
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ListBox.drives ListBoxItem">
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ListBox.tree ListBoxItem /template/ ContentPresenter#PART_ContentPresenter, ListBox.drives ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="BorderThickness" Value="3,0,0,0" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+    </Style>
+
+    <Style Selector="Path.chevron">
+      <Setter Property="RenderTransform" Value="rotate(0deg)" />
+    </Style>
+    <Style Selector="Path.chevron.expanded">
+      <Setter Property="RenderTransform" Value="rotate(90deg)" />
+    </Style>
+    <Style Selector="ProgressBar.bar">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="6" />
+      <Setter Property="Height" Value="6" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Foreground" Value="{DynamicResource BarFillBrush}" />
+      <Setter Property="Background" Value="{DynamicResource BarTrackBrush}" />
+    </Style>
+    <Style Selector="GridSplitter">
+      <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+    <!-- Toolbar -->
+    <Border Classes="toolbar" DockPanel.Dock="Top">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="Options" Click="OnOptionsClick"
+                ToolTip.Tip="Theme and other settings" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="accent" Content="Scan" Command="{Binding ScanCommand}" MinWidth="80"
+                  FontWeight="SemiBold" ToolTip.Tip="Scan the selected path (Enter)" />
+          <Button Content="Stop" Command="{Binding ScanCancelCommand}" IsEnabled="{Binding IsScanning}" MinWidth="70" />
+          <Border Classes="divider" />
+          <ToggleSwitch IsChecked="{Binding UseAllocatedSize}" OnContent="Allocated size" OffContent="Logical size"
+                        ToolTip.Tip="Switch between space allocated on disk and logical file size" />
+          <Border Classes="divider" />
+          <Button Content="Refresh drives" Command="{Binding RefreshDrivesCommand}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Path bar -->
+    <Border DockPanel.Dock="Top" Background="{DynamicResource PathBarBrush}"
+            BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="12,8">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <TextBlock Grid.Column="0" Classes="secondary" Text="Path"
+                   VerticalAlignment="Center" Margin="0,0,10,0" />
+        <TextBox Grid.Column="1" x:Name="PathBox" Text="{Binding Path}" Watermark="Folder to scan">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding ScanCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button Grid.Column="2" Content="Browse..." Margin="8,0,0,0" Click="OnBrowseClick" />
+      </Grid>
+    </Border>
+
+    <!-- Status bar -->
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource ChromeBrush}"
+            BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="12,5">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{DynamicResource AccentBrush}"
+                 VerticalAlignment="Center" Margin="0,0,10,0" />
+        <TextBlock Grid.Column="1" Classes="secondary" FontSize="12" Text="{Binding StatusText}"
+                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <ProgressBar Grid.Column="2" Classes="bar" IsIndeterminate="True" IsVisible="{Binding IsScanning}"
+                     Width="140" Margin="8,0,0,0" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+
+    <Grid ColumnDefinitions="3*,4,2*">
+      <!-- Left: tree + drives -->
+      <Grid Grid.Column="0" Background="{DynamicResource PanelBrush}">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" MinHeight="100" />
+          <RowDefinition Height="4" />
+          <RowDefinition Height="200" MinHeight="70" />
+        </Grid.RowDefinitions>
+        <!-- Tree header -->
+        <Border Grid.Row="0" Background="{DynamicResource PanelAltBrush}"
+                BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="*,90,110,64,90" Margin="14,8,20,8">
+            <TextBlock Classes="header" Grid.Column="0" Text="NAME" />
+            <TextBlock Classes="header" Grid.Column="1" Text="SIZE" HorizontalAlignment="Right" />
+            <TextBlock Classes="header" Grid.Column="2" Text="" />
+            <TextBlock Classes="header" Grid.Column="3" Text="% PARENT" HorizontalAlignment="Right" />
+            <TextBlock Classes="header" Grid.Column="4" Text="FILES" HorizontalAlignment="Right" />
+          </Grid>
+        </Border>
+
+        <ListBox Grid.Row="1" x:Name="TreeList" Classes="tree"
+                 ItemsSource="{Binding Tree.Rows}"
+                 SelectedItem="{Binding Tree.SelectedRow}"
+                 KeyDown="OnTreeKeyDown"
+                 DoubleTapped="OnTreeDoubleTapped">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:TreeRowViewModel">
+              <Grid ColumnDefinitions="*,90,110,64,90" ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
+                  <Border Width="{Binding Indent}" />
+                  <Button Width="18" Height="18" Padding="0" Background="Transparent" BorderThickness="0"
+                          Command="{Binding ToggleCommand}" IsVisible="{Binding HasChildren}" Focusable="False">
+                    <Path Classes="chevron" Classes.expanded="{Binding IsExpanded}"
+                          Data="{StaticResource ChevronIcon}" Fill="{DynamicResource TextMutedBrush}"
+                          Width="5" Height="9" Stretch="Fill" />
+                  </Button>
+                  <Border Width="18" IsVisible="{Binding !HasChildren}" />
+                  <Path Data="{StaticResource FolderIcon}" Fill="{DynamicResource FolderIconBrush}"
+                        Width="16" Height="14" Stretch="Uniform"
+                        IsVisible="{Binding IsDirectory}" VerticalAlignment="Center" />
+                  <Path Data="{StaticResource FileIcon}" Stroke="{DynamicResource TextMutedBrush}"
+                        StrokeThickness="1.2" Width="12" Height="14" Stretch="Uniform"
+                        IsVisible="{Binding !IsDirectory}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                             Classes.error="{Binding HasError}" Classes.hardlink="{Binding IsHardlinkDuplicate}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding SizeText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                <ProgressBar Grid.Column="2" Classes="bar" Minimum="0" Maximum="100" Value="{Binding Percent}"
+                             Margin="14,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="3" Classes="secondary" Text="{Binding PercentText}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="4" Classes="secondary" Text="{Binding FileCountText}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <GridSplitter Grid.Row="2" x:Name="DriveSplitter" ResizeDirection="Rows" />
+
+        <!-- Header and list share one row so the splitter resizes the whole drive panel. -->
+        <DockPanel Grid.Row="3" Background="{DynamicResource PanelAltBrush}">
+          <TextBlock DockPanel.Dock="Top" Classes="header" Text="DRIVES" Margin="15,10,0,6" />
+          <ListBox x:Name="DriveList" Classes="drives"
+                   ItemsSource="{Binding Drives}"
+                   SelectedItem="{Binding SelectedDrive}"
+                   DoubleTapped="OnDriveDoubleTapped">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:DriveViewModel">
+                <Grid ColumnDefinitions="*,160" RowDefinitions="Auto,Auto" ToolTip.Tip="{Binding Details}">
+                  <TextBlock Grid.Column="0" Grid.Row="0" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="0" Grid.Row="1" Classes="secondary" Text="{Binding UsageText}" FontSize="12" Margin="0,2,0,0" />
+                  <ProgressBar Grid.Column="1" Grid.RowSpan="2" Classes="bar" Minimum="0" Maximum="100"
+                               Value="{Binding UsedPercent}" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Grid>
+
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+      <!-- Right: chart area (charts follow in M3-M5) -->
+      <Border Grid.Column="2" Padding="20" Background="{DynamicResource PanelAltBrush}">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="header" Text="CHART" />
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource DividerBrush}"
+                  BorderThickness="1" CornerRadius="8" Padding="14,12">
+            <TextBlock Text="{Binding SelectedSummary}" TextWrapping="Wrap" LineHeight="20" />
+          </Border>
+          <TextBlock Classes="secondary" Text="Pie, bar and treemap charts will be shown here." FontStyle="Italic" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
 </Window>

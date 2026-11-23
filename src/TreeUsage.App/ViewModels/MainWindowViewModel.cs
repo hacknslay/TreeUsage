@@ -1,6 +1,155 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using TreeUsage.Core.Drives;
+using TreeUsage.Core.Formatting;
+using TreeUsage.Core.Model;
+using TreeUsage.Core.Scanning;
+
 namespace TreeUsage.App.ViewModels;
 
-public sealed class MainWindowViewModel : ViewModelBase
+public sealed partial class MainWindowViewModel : ViewModelBase
 {
+    private readonly IDiskScanner _scanner;
+    private readonly IDriveProvider _driveProvider;
+    private readonly ScanOptions _scanOptions;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
+    private string _path;
+
+    [ObservableProperty]
+    private bool _isScanning;
+
+    [ObservableProperty]
+    private string _statusText = "Ready";
+
+    [ObservableProperty]
+    private DriveViewModel? _selectedDrive;
+
+    [ObservableProperty]
+    private ScanResult? _lastResult;
+
+    public MainWindowViewModel(IDiskScanner scanner, IDriveProvider driveProvider, ScanOptions scanOptions)
+    {
+        _scanner = scanner;
+        _driveProvider = driveProvider;
+        _scanOptions = scanOptions;
+        _path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        Tree.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DirectoryTreeViewModel.SelectedRow))
+            {
+                OnPropertyChanged(nameof(SelectedSummary));
+                SyncPathWithSelection();
+            }
+        };
+        RefreshDrives();
+    }
+
     public string Title { get; } = "TreeUsage";
+
+    public DirectoryTreeViewModel Tree { get; } = new();
+
+    public ObservableCollection<DriveViewModel> Drives { get; } = [];
+
+    public bool UseAllocatedSize
+    {
+        get => Tree.Metric == SizeMetric.Allocated;
+        set
+        {
+            var metric = value ? SizeMetric.Allocated : SizeMetric.Size;
+            if (Tree.Metric != metric)
+            {
+                Tree.Metric = metric;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(SelectedSummary));
+            }
+        }
+    }
+
+    /// <summary>Text summary of the selected tree node (placeholder for the chart area).</summary>
+    public string SelectedSummary => Tree.SelectedRow?.Node switch
+    {
+        DirectoryNode d => ($"{d.FullPath}\n\nSize: {ByteSizeFormatter.Format(d.Size)}\nAllocated: {ByteSizeFormatter.Format(d.Allocated)}\n" +
+            $"Files: {d.FileCount:N0}\nFolders: {d.FolderCount:N0}" +
+            (d.Error is { } e ? $"\n\nError: {e}" : string.Empty)),
+        FileNode f => ($"{f.FullPath}\n\nSize: {ByteSizeFormatter.Format(f.Size)}\nAllocated: {ByteSizeFormatter.Format(f.Allocated)}\n" +
+            $"Last modified: {f.LastWriteTimeUtc.ToLocalTime():g}"),
+        _ => "Select a drive or folder and click Scan.",
+    };
+
+    /// <summary>Shows the selected folder (or the folder of the selected file) in the path bar.</summary>
+    private void SyncPathWithSelection()
+    {
+        if (IsScanning)
+        {
+            return;
+        }
+
+        var directory = Tree.SelectedRow?.Node switch
+        {
+            DirectoryNode d => d,
+            FileNode f => f.Parent,
+            _ => null,
+        };
+
+        if (directory is not null)
+        {
+            Path = directory.FullPath;
+        }
+    }
+
+    partial void OnSelectedDriveChanged(DriveViewModel? value)
+    {
+        if (value is not null)
+        {
+            Path = value.RootPath;
+        }
+    }
+
+    [RelayCommand]
+    private void RefreshDrives()
+    {
+        Drives.Clear();
+        foreach (var drive in _driveProvider.GetDrives().OrderBy(d => d.RootPath, StringComparer.OrdinalIgnoreCase))
+        {
+            Drives.Add(new DriveViewModel(drive));
+        }
+    }
+
+    private bool CanScan() => !string.IsNullOrWhiteSpace(Path);
+
+    [RelayCommand(CanExecute = nameof(CanScan), IncludeCancelCommand = true)]
+    private async Task ScanAsync(CancellationToken cancellationToken)
+    {
+        var path = Path.Trim();
+        IsScanning = true;
+        StatusText = $"Scanning {path} ...";
+        var progress = new Progress<ScanProgress>(p => StatusText = ($"Scanning: {p.FilesScanned:N0} files, {p.FoldersScanned:N0} folders, " +
+            $"{ByteSizeFormatter.Format(p.BytesScanned)}, {p.Elapsed.TotalSeconds:F0} s  -  {p.CurrentPath}"));
+
+        try
+        {
+            var result = await _scanner.ScanAsync(path, _scanOptions, progress, cancellationToken);
+            LastResult = result;
+            Tree.Load(result.Root);
+            StatusText = ($"{result.Root.FileCount:N0} files, {result.Root.FolderCount:N0} folders, " +
+                $"{ByteSizeFormatter.Format(result.Root.Size)} (allocated {ByteSizeFormatter.Format(result.Root.Allocated)}) " +
+                $"in {result.Duration.TotalSeconds:F1} s" +
+                (result.ErrorCount > 0 ? $", {result.ErrorCount:N0} folders could not be read" : string.Empty));
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText = "Scan cancelled.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            StatusText = $"Scan failed: {ex.Message}";
+        }
+        finally
+        {
+            IsScanning = false;
+        }
+    }
 }
