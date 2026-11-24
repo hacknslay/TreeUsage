@@ -49,7 +49,11 @@ public sealed class TreemapChart : Control
     public static readonly StyledProperty<IBrush?> TipForegroundProperty =
         AvaloniaProperty.Register<TreemapChart, IBrush?>(nameof(TipForeground));
 
-    private const double LabelFontSize = 10.5;
+    public static readonly StyledProperty<double> LabelFontSizeProperty =
+        AvaloniaProperty.Register<TreemapChart, double>(nameof(LabelFontSize), 10.5);
+
+    public static readonly StyledProperty<double> TipFontSizeProperty =
+        AvaloniaProperty.Register<TreemapChart, double>(nameof(TipFontSize), 12);
     private const double TipMaxWidth = 300;
     private const double TipPadding = 8;
     private const double TipOffset = 16;
@@ -79,7 +83,7 @@ public sealed class TreemapChart : Control
     static TreemapChart()
     {
         AffectsRender<TreemapChart>(ChartProperty, VersionProperty, FrameBrushProperty, GapBrushProperty, LabelBrushProperty, HoverBrushProperty,
-            TipBackgroundProperty, TipBorderBrushProperty, TipForegroundProperty);
+            TipBackgroundProperty, TipBorderBrushProperty, TipForegroundProperty, LabelFontSizeProperty, TipFontSizeProperty);
     }
 
     public TreemapChart()
@@ -128,6 +132,20 @@ public sealed class TreemapChart : Control
         set => SetValue(HoverBrushProperty, value);
     }
 
+    /// <summary>Size of the folder labels (follows the user's text size).</summary>
+    public double LabelFontSize
+    {
+        get => GetValue(LabelFontSizeProperty);
+        set => SetValue(LabelFontSizeProperty, value);
+    }
+
+    /// <summary>Size of the in-chart tooltip text.</summary>
+    public double TipFontSize
+    {
+        get => GetValue(TipFontSizeProperty);
+        set => SetValue(TipFontSizeProperty, value);
+    }
+
     /// <summary>Background of the in-chart tooltip.</summary>
     public IBrush? TipBackground
     {
@@ -170,7 +188,8 @@ public sealed class TreemapChart : Control
     {
         base.OnPropertyChanged(change);
         if (change.Property == ChartProperty || change.Property == VersionProperty || change.Property == FrameBrushProperty
-            || change.Property == GapBrushProperty || change.Property == LabelBrushProperty)
+            || change.Property == GapBrushProperty || change.Property == LabelBrushProperty
+            || change.Property == LabelFontSizeProperty)
         {
             Invalidate();
         }
@@ -248,7 +267,7 @@ public sealed class TreemapChart : Control
 
     private FormattedText CreateTipText(string text, IBrush brush, FontWeight weight) =>
         new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-            new Typeface(TextElement.GetFontFamily(this), FontStyle.Normal, weight), 12, brush)
+            new Typeface(TextElement.GetFontFamily(this), FontStyle.Normal, weight), TipFontSize, brush)
         {
             MaxTextWidth = TipMaxWidth,
             MaxLineCount = 1,

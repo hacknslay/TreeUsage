@@ -34,6 +34,7 @@ public static class ServiceCollectionExtensions
         // Settings and theming
         services.AddSingleton<ISettingsStore>(sp => new JsonSettingsStore(sp.GetRequiredService<IFileSystem>()));
         services.AddSingleton<ThemeService>();
+        services.AddSingleton<FontService>();
         services.AddSingleton(sp => ChartSettings.FromAppSettings(sp.GetRequiredService<ISettingsStore>().Load()));
         services.AddSingleton(sp => ScanSettings.FromAppSettings(sp.GetRequiredService<ISettingsStore>().Load()));
 
@@ -44,7 +45,8 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<ChartSettings>(),
             sp.GetRequiredService<ISettingsStore>(),
             sp.GetRequiredService<ScanSettings>(),
-            PlatformScanDefaults.DefaultExcludedPaths));
+            PlatformScanDefaults.DefaultExcludedPaths,
+            sp.GetRequiredService<FontService>()));
 
         // Views
         services.AddTransient(sp => new OptionsWindow

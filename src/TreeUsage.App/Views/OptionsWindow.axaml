@@ -2,16 +2,18 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:TreeUsage.App.ViewModels"
         xmlns:settings="using:TreeUsage.App.Settings"
+        xmlns:theming="using:TreeUsage.App.Theming"
         x:Class="TreeUsage.App.Views.OptionsWindow"
         x:DataType="vm:OptionsViewModel"
         Title="Options"
         Width="500" SizeToContent="Height" MaxHeight="820" CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource PanelAltBrush}"
-        Foreground="{DynamicResource TextPrimaryBrush}">
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontSize="{DynamicResource ControlFontSize}">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
   <StackPanel Margin="20" Spacing="16">
-    <TextBlock Text="APPEARANCE" FontSize="11" FontWeight="SemiBold" LetterSpacing="0.6"
+    <TextBlock Text="APPEARANCE" FontSize="{DynamicResource HeaderFontSize}" FontWeight="SemiBold" LetterSpacing="0.6"
                Foreground="{DynamicResource TextSecondaryBrush}" />
     <StackPanel Spacing="6">
       <Label Content="Theme" Target="ThemeBox" Padding="0" />
@@ -23,10 +25,21 @@
           </DataTemplate>
         </ComboBox.ItemTemplate>
       </ComboBox>
-      <TextBlock Text="{Binding SelectedTheme.Description}" TextWrapping="Wrap" FontSize="12"
+      <TextBlock Text="{Binding SelectedTheme.Description}" TextWrapping="Wrap" FontSize="{DynamicResource SmallFontSize}"
                  Foreground="{DynamicResource TextSecondaryBrush}" />
     </StackPanel>
-    <TextBlock Text="CHARTS" FontSize="11" FontWeight="SemiBold" LetterSpacing="0.6"
+    <StackPanel Spacing="6">
+      <Label Content="Text size" Target="FontSizeSlider" Padding="0" />
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <Slider x:Name="FontSizeSlider" Minimum="{x:Static theming:FontSizes.MinBase}" Maximum="{x:Static theming:FontSizes.MaxBase}"
+                Value="{Binding BaseFontSize}" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="1" />
+        <TextBlock Grid.Column="1" Text="{Binding BaseFontSizeText}" VerticalAlignment="Center" Margin="12,0" MinWidth="44" />
+        <Button Grid.Column="2" x:Name="ResetFontSizeButton" Content="Reset" Command="{Binding ResetFontSizeCommand}" />
+      </Grid>
+      <TextBlock Text="Base size for lists and tables (default 13 px). All other text sizes follow it; the change applies immediately."
+                 TextWrapping="Wrap" FontSize="{DynamicResource SmallFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" />
+    </StackPanel>
+    <TextBlock Text="CHARTS" FontSize="{DynamicResource HeaderFontSize}" FontWeight="SemiBold" LetterSpacing="0.6"
                Foreground="{DynamicResource TextSecondaryBrush}" />
     <StackPanel Spacing="6">
       <Label Content="Group pie slices smaller than (%)" Target="ThresholdBox" Padding="0" />
@@ -36,7 +49,7 @@
                      Maximum="{x:Static settings:ChartSettings.MaxOthersThresholdPercent}"
                      Increment="0.5" FormatString="0.0" />
       <TextBlock Text="Smaller slices are combined into &quot;Others&quot;. 0 shows up to 12 individual slices."
-                 TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                 TextWrapping="Wrap" FontSize="{DynamicResource SmallFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" />
     </StackPanel>
     <StackPanel Spacing="6">
       <Label Content="Bars in the bar chart" Target="BarCountBox" Padding="0" />
@@ -46,16 +59,16 @@
                      Maximum="50"
                      Increment="1" FormatString="0" />
       <TextBlock Text="The largest entries get their own bar; the rest is combined into &quot;Others&quot;."
-                 TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                 TextWrapping="Wrap" FontSize="{DynamicResource SmallFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" />
     </StackPanel>
-    <TextBlock Text="SCAN" FontSize="11" FontWeight="SemiBold" LetterSpacing="0.6"
+    <TextBlock Text="SCAN" FontSize="{DynamicResource HeaderFontSize}" FontWeight="SemiBold" LetterSpacing="0.6"
                Foreground="{DynamicResource TextSecondaryBrush}" />
     <StackPanel Spacing="6">
       <Label Content="Folders read in parallel (0 = automatic)" Target="ParallelismBox" Padding="0" />
       <NumericUpDown x:Name="ParallelismBox" HorizontalAlignment="Left" Width="160"
                      Value="{Binding ScanParallelism}" Minimum="0" Maximum="32" Increment="1" FormatString="0" />
       <TextBlock Text="Lower values can be faster on hard disks and network shares. Applies to the next scan."
-                 TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                 TextWrapping="Wrap" FontSize="{DynamicResource SmallFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" />
     </StackPanel>
     <StackPanel Spacing="6">
       <Label Content="Excluded folders" Target="ExcludedPathBox" Padding="0" />
@@ -70,7 +83,7 @@
                 Command="{Binding AddExcludedPathCommand}" />
       </Grid>
       <TextBlock Text="{Binding ExcludedPathError}" IsVisible="{Binding ExcludedPathError, Converter={x:Static ObjectConverters.IsNotNull}}"
-                 FontSize="12" Foreground="{DynamicResource WarningBrush}" />
+                 FontSize="{DynamicResource SmallFontSize}" Foreground="{DynamicResource WarningBrush}" />
       <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1"
               CornerRadius="6" Padding="4" MinHeight="40" MaxHeight="160">
         <ScrollViewer>
@@ -79,7 +92,7 @@
               <DataTemplate x:DataType="x:String">
                 <Grid ColumnDefinitions="*,Auto" Margin="6,2">
                   <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                  <Button Grid.Column="1" Content="Remove" Padding="8,2" FontSize="12"
+                  <Button Grid.Column="1" Content="Remove" Padding="8,2" FontSize="{DynamicResource SmallFontSize}"
                           Command="{Binding $parent[Window].((vm:OptionsViewModel)DataContext).RemoveExcludedPathCommand}"
                           CommandParameter="{Binding}" />
                 </Grid>
@@ -88,7 +101,7 @@
           </ItemsControl>
         </ScrollViewer>
       </Border>
-      <TextBlock Text="{Binding DefaultExcludedPathsText}" TextWrapping="Wrap" FontSize="12"
+      <TextBlock Text="{Binding DefaultExcludedPathsText}" TextWrapping="Wrap" FontSize="{DynamicResource SmallFontSize}"
                  Foreground="{DynamicResource TextSecondaryBrush}" />
     </StackPanel>
     <Button Content="Close" HorizontalAlignment="Right" MinWidth="80" IsDefault="True" IsCancel="True"

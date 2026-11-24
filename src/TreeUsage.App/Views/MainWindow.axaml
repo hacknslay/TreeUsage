@@ -9,7 +9,8 @@
         Width="1280" Height="800" MinWidth="800" MinHeight="500"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource AppBackgroundBrush}"
-        Foreground="{DynamicResource TextPrimaryBrush}">
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontSize="{DynamicResource ControlFontSize}">
 
   <Window.KeyBindings>
     <KeyBinding Gesture="Alt+Left" Command="{Binding BackCommand}" />
@@ -18,9 +19,6 @@
   </Window.KeyBindings>
 
   <Window.Resources>
-    <!-- One text size for all lists and tables (tree, data grids, legends); headers like the tree header -->
-    <x:Double x:Key="ListFontSize">13</x:Double>
-    <x:Double x:Key="HeaderFontSize">11</x:Double>
     <StreamGeometry x:Key="FolderIcon">M2,4 C2,3.45 2.45,3 3,3 L7,3 L9,5 L17,5 C17.55,5 18,5.45 18,6 L18,15 C18,15.55 17.55,16 17,16 L3,16 C2.45,16 2,15.55 2,15 Z</StreamGeometry>
     <StreamGeometry x:Key="FileIcon">M5,2 L12,2 L16,6 L16,17 C16,17.55 15.55,18 15,18 L5,18 C4.45,18 4,17.55 4,17 L4,3 C4,2.45 4.45,2 5,2 Z M12,2 L12,6 L16,6</StreamGeometry>
     <StreamGeometry x:Key="ChevronIcon">M0,0 L5,4.5 L0,9 Z</StreamGeometry>
@@ -42,7 +40,7 @@
     </Style>
     <Style Selector="TextBlock.header">
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="FontSize" Value="{StaticResource HeaderFontSize}" />
+      <Setter Property="FontSize" Value="{DynamicResource HeaderFontSize}" />
       <Setter Property="LetterSpacing" Value="0.6" />
       <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -63,9 +61,9 @@
       <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="ListBox.tree ListBoxItem">
-      <Setter Property="FontSize" Value="{StaticResource ListFontSize}" />
+      <Setter Property="FontSize" Value="{DynamicResource ListFontSize}" />
       <Setter Property="Padding" Value="6,0" />
-      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="MinHeight" Value="{DynamicResource ListRowHeight}" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
     <Style Selector="ListBox.drives ListBoxItem">
@@ -112,7 +110,7 @@
         <ControlTemplate>
           <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="14,3">
             <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
-                              FontSize="12" FontWeight="SemiBold" />
+                              FontSize="{DynamicResource SmallFontSize}" FontWeight="SemiBold" />
           </Border>
         </ControlTemplate>
       </Setter>
@@ -154,7 +152,7 @@
     </Style>
     <!-- Tabs and data grids -->
     <Style Selector="TabControl#InfoTabs TabItem">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource ListFontSize}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="MinHeight" Value="34" />
       <Setter Property="Padding" Value="10,4" />
@@ -172,15 +170,15 @@
       <Setter Property="SelectionMode" Value="Single" />
       <Setter Property="GridLinesVisibility" Value="Horizontal" />
       <Setter Property="HeadersVisibility" Value="Column" />
-      <Setter Property="RowHeight" Value="26" />
-      <Setter Property="FontSize" Value="{StaticResource ListFontSize}" />
+      <Setter Property="RowHeight" Value="{DynamicResource ListRowHeight}" />
+      <Setter Property="FontSize" Value="{DynamicResource ListFontSize}" />
     </Style>
     <!-- The DataGrid theme sets 15 px on cells; use the list size like the tree. -->
     <Style Selector="DataGridCell">
-      <Setter Property="FontSize" Value="{StaticResource ListFontSize}" />
+      <Setter Property="FontSize" Value="{DynamicResource ListFontSize}" />
     </Style>
     <Style Selector="DataGridColumnHeader">
-      <Setter Property="FontSize" Value="{StaticResource HeaderFontSize}" />
+      <Setter Property="FontSize" Value="{DynamicResource HeaderFontSize}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
       <Setter Property="Padding" Value="8,6" />
@@ -207,9 +205,9 @@
     <Border x:Name="Toolbar" Classes="toolbar" DockPanel.Dock="Top">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
         <TextBlock Grid.Column="0" Classes="secondary" Text="Path" VerticalAlignment="Center" Margin="0,0,10,0"
-                   FontSize="{StaticResource ListFontSize}" />
+                   FontSize="{DynamicResource ListFontSize}" />
         <TextBox Grid.Column="1" x:Name="PathBox" Text="{Binding Path}" Watermark="Folder to scan" MinWidth="160"
-                 FontSize="{StaticResource ListFontSize}" VerticalContentAlignment="Center">
+                 FontSize="{DynamicResource ListFontSize}" VerticalContentAlignment="Center">
           <TextBox.KeyBindings>
             <KeyBinding Gesture="Enter" Command="{Binding ScanCommand}" />
           </TextBox.KeyBindings>
@@ -238,7 +236,7 @@
       <Grid ColumnDefinitions="Auto,*,Auto">
         <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{DynamicResource AccentBrush}"
                  VerticalAlignment="Center" Margin="0,0,10,0" />
-        <TextBlock Grid.Column="1" Classes="secondary" FontSize="12" Text="{Binding StatusText}"
+        <TextBlock Grid.Column="1" Classes="secondary" FontSize="{DynamicResource SmallFontSize}" Text="{Binding StatusText}"
                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
         <ProgressBar Grid.Column="2" Classes="bar" IsIndeterminate="True" IsVisible="{Binding IsScanning}"
                      Width="140" Margin="8,0,0,0" VerticalAlignment="Center" />
@@ -342,7 +340,7 @@
               <DataTemplate x:DataType="vm:DriveViewModel">
                 <Grid ColumnDefinitions="*,160" RowDefinitions="Auto,Auto" ToolTip.Tip="{Binding Details}">
                   <TextBlock Grid.Column="0" Grid.Row="0" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="0" Grid.Row="1" Classes="secondary" Text="{Binding UsageText}" FontSize="12" Margin="0,2,0,0" />
+                  <TextBlock Grid.Column="0" Grid.Row="1" Classes="secondary" Text="{Binding UsageText}" FontSize="{DynamicResource SmallFontSize}" Margin="0,2,0,0" />
                   <ProgressBar Grid.Column="1" Grid.RowSpan="2" Classes="bar" Minimum="0" Maximum="100"
                                Value="{Binding UsedPercent}" VerticalAlignment="Center" />
                 </Grid>
@@ -394,8 +392,8 @@
                               IsHitTestVisible="False" Spacing="2">
                     <TextBlock Text="{Binding Pie.CenterTitle}" FontWeight="SemiBold" HorizontalAlignment="Center"
                                TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding Pie.CenterValue}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    <TextBlock Classes="secondary" Text="{Binding Pie.CenterDetail}" FontSize="11"
+                    <TextBlock Text="{Binding Pie.CenterValue}" FontSize="{DynamicResource LargeFontSize}" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    <TextBlock Classes="secondary" Text="{Binding Pie.CenterDetail}" FontSize="{DynamicResource HeaderFontSize}"
                                TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
                   </StackPanel>
                 </Grid>
@@ -430,8 +428,8 @@
                 <!-- Bar view -->
                 <Grid x:Name="BarView" Grid.Row="1" Grid.RowSpan="2" RowDefinitions="Auto,*" Margin="0,12,0,0" IsVisible="{Binding IsBarView}">
                   <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding Bar.Title}" FontSize="{StaticResource ListFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Classes="secondary" Text="{Binding Bar.Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Bar.Title}" FontSize="{DynamicResource ListFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="secondary" Text="{Binding Bar.Subtitle}" FontSize="{DynamicResource SmallFontSize}" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                   <Border Grid.Row="1" Margin="0,12,0,0" VerticalAlignment="Top" Background="{DynamicResource CardBrush}"
                           BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="8" Padding="6">
@@ -479,8 +477,8 @@
                       </StackPanel>
                     </Border>
                     <StackPanel Spacing="2">
-                      <TextBlock Text="{Binding Treemap.Title}" FontSize="{StaticResource ListFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Classes="secondary" Text="{Binding Treemap.Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Treemap.Title}" FontSize="{DynamicResource ListFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="secondary" Text="{Binding Treemap.Subtitle}" FontSize="{DynamicResource SmallFontSize}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                   </DockPanel>
                   <Border Grid.Row="1" Margin="0,12,0,0" MinHeight="200" ClipToBounds="True" CornerRadius="6"
@@ -494,9 +492,11 @@
                                            HoverBrush="{DynamicResource TextPrimaryBrush}"
                                            TipBackground="{DynamicResource CardBrush}"
                                            TipBorderBrush="{DynamicResource ControlBorderBrush}"
-                                           TipForeground="{DynamicResource TextPrimaryBrush}" />
+                                           TipForeground="{DynamicResource TextPrimaryBrush}"
+                                     LabelFontSize="{DynamicResource ChartLabelFontSize}"
+                                     TipFontSize="{DynamicResource SmallFontSize}" />
                   </Border>
-                  <TextBlock Grid.Row="2" Classes="secondary" FontSize="12" Margin="2,8,0,0"
+                  <TextBlock Grid.Row="2" Classes="secondary" FontSize="{DynamicResource SmallFontSize}" Margin="2,8,0,0"
                              x:Name="TreemapHoverText" Text="{Binding Treemap.HoverText}" TextTrimming="CharacterEllipsis" />
                   <ItemsControl Grid.Row="3" x:Name="TreemapLegend" Margin="0,8,0,0" ItemsSource="{Binding Treemap.Legend}">
                     <ItemsControl.ItemsPanel>
@@ -508,8 +508,8 @@
                       <DataTemplate x:DataType="vm:TreemapLegendItem">
                         <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,14,2">
                           <controls:ChartSwatch Width="10" Height="10" Item="{Binding}" VerticalAlignment="Center" />
-                          <TextBlock Text="{Binding Label}" FontSize="12" MaxWidth="160" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Classes="secondary" Text="{Binding SizeText}" FontSize="12" />
+                          <TextBlock Text="{Binding Label}" FontSize="{DynamicResource SmallFontSize}" MaxWidth="160" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="secondary" Text="{Binding SizeText}" FontSize="{DynamicResource SmallFontSize}" />
                         </StackPanel>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -521,7 +521,7 @@
 
           <TabItem Header="Details">
             <Grid RowDefinitions="Auto,Auto,*" Margin="4,12,4,0">
-              <TextBlock Text="{Binding Details.Title}" FontSize="{StaticResource ListFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding Details.Title}" FontSize="{DynamicResource ListFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
               <ItemsControl Grid.Row="1" x:Name="DetailsSummary" ItemsSource="{Binding Details.Summary}" Margin="0,10,0,10">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
@@ -639,8 +639,8 @@
           <TabItem Header="Age of Files">
             <ScrollViewer Margin="4,12,4,0" HorizontalScrollBarVisibility="Disabled">
               <StackPanel Spacing="10">
-                <TextBlock Classes="secondary" FontSize="12" Text="Space by time of the last change, in the selected size mode." />
-                <ItemsControl x:Name="AgeList" ItemsSource="{Binding Age.Rows}" FontSize="{StaticResource ListFontSize}">
+                <TextBlock Classes="secondary" FontSize="{DynamicResource SmallFontSize}" Text="Space by time of the last change, in the selected size mode." />
+                <ItemsControl x:Name="AgeList" ItemsSource="{Binding Age.Rows}" FontSize="{DynamicResource ListFontSize}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="tabs:AgeRow">
                       <Grid ColumnDefinitions="130,*,84,96,56" Margin="0,4">

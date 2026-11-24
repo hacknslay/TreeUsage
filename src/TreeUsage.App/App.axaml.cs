@@ -18,6 +18,7 @@ public partial class App : Application
 
         // Base resources so every DynamicResource resolves even before ThemeService runs (e.g. in tests).
         Resources.MergedDictionaries.Add(ThemeResources.Build(ThemePalettes.GraphiteEmerald));
+        Resources.MergedDictionaries.Add(FontSizes.Default.ToResources());
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -30,6 +31,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             provider.GetRequiredService<ThemeService>().Attach(this);
+            provider.GetRequiredService<FontService>().Attach(this);
             desktop.MainWindow = provider.GetRequiredService<MainWindow>();
             desktop.Exit += (_, _) => provider.Dispose();
         }

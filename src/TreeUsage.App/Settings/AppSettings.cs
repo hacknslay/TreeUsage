@@ -9,6 +9,9 @@ public sealed record AppSettings
 {
     public AppTheme Theme { get; init; } = AppTheme.System;
 
+    /// <summary>Base text size in px (11-18); all other sizes derive from it.</summary>
+    public double FontSize { get; init; } = FontSizes.DefaultBase;
+
     /// <summary>Pie slices smaller than this share of the total (in percent) are grouped into "Others".</summary>
     public decimal PieOthersThresholdPercent { get; init; } = ChartSettings.DefaultOthersThresholdPercent;
 
@@ -38,6 +41,7 @@ public sealed record AppSettings
     public bool Equals(AppSettings? other) =>
         other is not null
         && Theme == other.Theme
+        && FontSize.Equals(other.FontSize)
         && PieOthersThresholdPercent == other.PieOthersThresholdPercent
         && BarTopCount == other.BarTopCount
         && ExcludedPaths.SequenceEqual(other.ExcludedPaths)
