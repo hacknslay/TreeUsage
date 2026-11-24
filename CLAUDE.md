@@ -74,10 +74,20 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 - M6 Komfort: Zurück/Vor/Hoch, Export (PNG), Einstellungen (ausgeschlossene Ordner, Scan-Parallelität, Ansicht merken), Löschen (Papierkorb). Zoom wurde gestrichen.
 - M7 Tabs: Details, Extensions, Age of Files, Top Files (Users gestrichen)
 - M8 History mit SQLite (Scans speichern und vergleichen): automatisch gespeichert, Ordner ab 1 MiB, Vergleich im History-Tab D7
-- M9 Härtung, Windows-Installer, `.deb`, Doku
+- M9 Härtung, Windows-Installer, `.deb`, Doku: Fehler-Log + Fehlerdialog **F**, große Ordner im Baum (Sammel-Benachrichtigung), Windows-Pfade (`PathNormalizer`), Pakete (siehe „Release und Pakete“), Version 0.9.0
 - Später: Windows-MFT-Turbo-Modus
 
 MVP = M0 bis M5.
+
+## Release und Pakete (M9)
+- Version nur in `Directory.Build.props` (`<Version>`); Skripte und Workflow lesen sie dort. Änderungen in `CHANGELOG.md` pflegen (Abschnitt je Version, daraus entstehen die Release-Notizen).
+- Alle Pakete self-contained (eigene .NET-Laufzeit), Ausgabe nach `artifacts/` (ignoriert).
+  - `.deb` amd64 + arm64: `packaging/linux/build-deb.sh` (dpkg-deb, nach `/opt/treeusage`, Link `/usr/bin/treeusage`, `treeusage.desktop`, hicolor-Icons). `DEB_MAINTAINER` setzt das Maintainer-Feld.
+  - Windows x64: Inno Setup (`packaging/windows/treeusage.iss`, `build-windows.ps1`, nur unter Windows), Installation pro Benutzer ohne Adminrechte; die `AppId` nie ändern. Portables ZIP auch unter Linux: `packaging/windows/build-zip.sh`.
+  - Icon: `packaging/icon/make-icons.py` (Pillow) erzeugt SVG/PNGs/ICO; die erzeugten Dateien liegen im Repo.
+- Workflow `.github/workflows/release.yml`: manuell oder für Tags `v<version>`, baut alle Pakete mit Installations-Smoke-Tests und legt beim Tag ein GitHub-Release an.
+- Fehler-Log: `Diagnostics/FileLog` (`~/.local/share/TreeUsage/logs/treeusage.log` bzw. `%LOCALAPPDATA%\TreeUsage\logs`), erst `Program.Main` schaltet es ein (Tests schreiben nie ins echte Log). `CrashHandler` fängt ungefangene Ausnahmen (UI-Thread: Fehlerdialog **F**, App läuft weiter). Gefangene Fehler, die der Benutzer sieht, zusätzlich mit `FileLog.Current.Warning` protokollieren.
+- Windows-Code ist bisher nur kompiliert, nicht ausgeführt: Erst mit GitHub-Remote laufen CI und Release-Workflow auf Windows.
 
 ## Arbeitsweise
 - Vor größeren Änderungen kurz den Ansatz nennen, bei echten Alternativen nachfragen.
