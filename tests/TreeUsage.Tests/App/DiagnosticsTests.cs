@@ -20,6 +20,7 @@ public class DiagnosticsTests
         log.Info("started");
         log.Error("boom", new InvalidOperationException("broken state"));
 
+        File.ReadAllBytes(log.FilePath)[0].Should().Be((byte)'2', "the log starts with the date, without a byte order mark");
         var text = File.ReadAllText(log.FilePath);
         text.Should().Contain("INFO started").And.Contain("ERROR boom")
             .And.Contain("System.InvalidOperationException: broken state");

@@ -18,6 +18,8 @@ public enum LogLevel
 /// </summary>
 public sealed class FileLog
 {
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
     private readonly object _lock = new();
 
     public FileLog(string filePath, long maxBytes = 1024 * 1024)
@@ -70,7 +72,7 @@ public sealed class FileLog
                 }
 
                 RotateIfNeeded();
-                File.AppendAllText(FilePath, text, Encoding.UTF8);
+                File.AppendAllText(FilePath, text, Utf8NoBom);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or System.Security.SecurityException)
             {

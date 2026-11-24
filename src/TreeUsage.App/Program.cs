@@ -32,6 +32,8 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            // Matches StartupWMClass in the .desktop file, so docks group the window with the launcher.
+            .With(new X11PlatformOptions { WmClass = "treeusage" })
             .WithInterFont()
             .LogToTrace();
 }
