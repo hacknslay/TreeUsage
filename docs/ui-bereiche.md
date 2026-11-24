@@ -51,7 +51,7 @@ Die Spalte „Im Code“ nennt den `x:Name` in `src/TreeUsage.App/Views/MainWind
 | Kürzel | Name | Inhalt | Im Code |
 |---|---|---|---|
 | **O** | Optionsdialog | Fenster hinter **A5** | `Views/OptionsWindow.axaml` |
-| O1 | Appearance | Theme | `ThemeBox` |
+| O1 | Appearance | Theme, Textgröße (Grundgröße 11–18 px) | `ThemeBox`, `FontSizeSlider` |
 | O2 | Charts | Pie-Schwellwert, Anzahl Balken | `ThresholdBox`, `BarCountBox` |
 | O3 | Scan | Parallelität, ausgeschlossene Ordner | `ParallelismBox`, `ExcludedPathBox`, `ExcludedList` |
 | **L** | Lösch-Bestätigung | „Move to trash?“ | `Views/ConfirmDeleteWindow.axaml` |

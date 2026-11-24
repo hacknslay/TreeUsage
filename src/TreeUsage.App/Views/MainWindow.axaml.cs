@@ -11,7 +11,60 @@ namespace TreeUsage.App.Views;
 
 public partial class MainWindow : Window
 {
-    public MainWindow() => InitializeComponent();
+    private readonly Dictionary<DataGridColumn, (DataGridLength Width, double MinWidth)> _baseColumnWidths = [];
+    private double _appliedScale = 1;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        // Pixel widths of columns follow the user's text size (font size resources).
+        ResourcesChanged += (_, _) => ApplyTextScale();
+        DataContextChanged += (_, _) => ApplyTextScale(force: true);
+    }
+
+    /// <summary>Current text scale (list text size / default size).</summary>
+    internal double TextScale =>
+        this.TryFindResource("ListFontSize", ActualThemeVariant, out var value) && value is double size
+            ? size / TreeUsage.App.Theming.FontSizes.DefaultBase
+            : 1;
+
+    /// <summary>Scales tree and table column widths to the current text size.</summary>
+    internal void ApplyTextScale(bool force = false)
+    {
+        var scale = TextScale;
+        if (ViewModel is { } vm)
+        {
+            vm.Tree.Columns.Scale = scale;
+        }
+
+        if (!force && Math.Abs(scale - _appliedScale) < 0.001)
+        {
+            return;
+        }
+
+        _appliedScale = scale;
+
+        // Table columns only grow: their header padding and sort glyph do not shrink with the text.
+        var tableScale = Math.Max(1, scale);
+        foreach (var grid in new[] { DetailsGrid, ExtensionsGrid, TopFilesGrid })
+        {
+            foreach (var column in grid.Columns)
+            {
+                if (!_baseColumnWidths.TryGetValue(column, out var original))
+                {
+                    original = (column.Width, column.MinWidth);
+                    _baseColumnWidths[column] = original;
+                }
+
+                column.MinWidth = Math.Round(original.MinWidth * tableScale);
+                if (original.Width.IsAbsolute)
+                {
+                    column.Width = new DataGridLength(Math.Round(original.Width.Value * tableScale));
+                }
+            }
+        }
+    }
 
     /// <summary>Creates the options dialog; set by the composition root.</summary>
     public Func<Window>? OptionsWindowFactory { get; init; }

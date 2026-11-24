@@ -14,6 +14,12 @@ public sealed partial class OptionsViewModel : ViewModelBase
 {
     private readonly ThemeService _themeService;
     private readonly ISettingsStore? _store;
+    private readonly FontService? _fontService;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BaseFontSizeText))]
+    [NotifyCanExecuteChangedFor(nameof(ResetFontSizeCommand))]
+    private double _baseFontSize;
 
     [ObservableProperty]
     private ThemeOption _selectedTheme;
@@ -39,8 +45,11 @@ public sealed partial class OptionsViewModel : ViewModelBase
         ChartSettings? chartSettings = null,
         ISettingsStore? store = null,
         ScanSettings? scanSettings = null,
-        IReadOnlyList<string>? defaultExcludedPaths = null)
+        IReadOnlyList<string>? defaultExcludedPaths = null,
+        FontService? fontService = null)
     {
+        _fontService = fontService;
+        _baseFontSize = fontService?.Sizes.Base ?? FontSizes.DefaultBase;
         _themeService = themeService;
         _store = store;
         ChartSettings = chartSettings ?? new ChartSettings();
@@ -65,6 +74,25 @@ public sealed partial class OptionsViewModel : ViewModelBase
     public IReadOnlyList<ThemeOption> Themes { get; }
 
     public ChartSettings ChartSettings { get; }
+
+    public string BaseFontSizeText => $"{BaseFontSize:0} px";
+
+    partial void OnBaseFontSizeChanged(double value)
+    {
+        var clamped = FontSizes.Clamp(value);
+        if (Math.Abs(clamped - value) > 0.001)
+        {
+            BaseFontSize = clamped; // snaps slider values to whole pixels
+            return;
+        }
+
+        _fontService?.SetBaseSize(clamped);
+    }
+
+    private bool CanResetFontSize() => Math.Abs(BaseFontSize - FontSizes.DefaultBase) > 0.001;
+
+    [RelayCommand(CanExecute = nameof(CanResetFontSize))]
+    private void ResetFontSize() => BaseFontSize = FontSizes.DefaultBase;
 
     public ScanSettings ScanSettings { get; }
 

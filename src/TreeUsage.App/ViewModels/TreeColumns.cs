@@ -29,13 +29,18 @@ public sealed partial class TreeColumns : ObservableObject
     [NotifyPropertyChangedFor(nameof(FilesColumn))]
     private double _filesWidth = Defaults[3];
 
-    public GridLength SizeColumn => new(SizeWidth);
+    /// <summary>Factor of the user's text size relative to the default; stored widths are at the default size.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SizeColumn), nameof(BarColumn), nameof(PercentColumn), nameof(FilesColumn))]
+    private double _scale = 1;
 
-    public GridLength BarColumn => new(BarWidth);
+    public GridLength SizeColumn => new(Math.Round(SizeWidth * Scale));
 
-    public GridLength PercentColumn => new(PercentWidth);
+    public GridLength BarColumn => new(Math.Round(BarWidth * Scale));
 
-    public GridLength FilesColumn => new(FilesWidth);
+    public GridLength PercentColumn => new(Math.Round(PercentWidth * Scale));
+
+    public GridLength FilesColumn => new(Math.Round(FilesWidth * Scale));
 
     /// <summary>Current widths in column order (Size, bar, % parent, Files).</summary>
     public IReadOnlyList<double> Widths => [SizeWidth, BarWidth, PercentWidth, FilesWidth];
@@ -50,9 +55,10 @@ public sealed partial class TreeColumns : ObservableObject
         FilesWidth = Get(3);
     }
 
-    /// <summary>Changes the width of column <paramref name="index"/> (0 = Size ... 3 = Files) by <paramref name="delta"/>.</summary>
+    /// <summary>Changes the width of column <paramref name="index"/> (0 = Size ... 3 = Files) by <paramref name="delta"/> screen pixels.</summary>
     public void Resize(int index, double delta)
     {
+        delta /= Scale > 0 ? Scale : 1;
         switch (index)
         {
             case 0: SizeWidth = Clamp(0, SizeWidth + delta); break;
