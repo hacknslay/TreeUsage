@@ -208,6 +208,8 @@ public class AnalysisTabsTests
         Dispatcher.UIThread.RunJobs();
         var treeText = window.FindControl<ListBox>("TreeList")!.GetVisualDescendants().OfType<TextBlock>().First();
         var treeHeader = window.FindControl<Grid>("TreeHeader")!.GetVisualDescendants().OfType<TextBlock>().First();
+        treeText.FontSize.Should().Be(13, "list text size (B2, tables)");
+        window.FindControl<TextBox>("PathBox")!.FontSize.Should().Be(13, "path field (A1)");
 
         foreach (var tab in new[] { InfoTab.Details, InfoTab.Extensions, InfoTab.TopFiles, InfoTab.Age })
         {

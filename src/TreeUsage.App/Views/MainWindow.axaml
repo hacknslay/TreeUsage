@@ -19,7 +19,7 @@
 
   <Window.Resources>
     <!-- One text size for all lists and tables (tree, data grids, legends); headers like the tree header -->
-    <x:Double x:Key="ListFontSize">14</x:Double>
+    <x:Double x:Key="ListFontSize">13</x:Double>
     <x:Double x:Key="HeaderFontSize">11</x:Double>
     <StreamGeometry x:Key="FolderIcon">M2,4 C2,3.45 2.45,3 3,3 L7,3 L9,5 L17,5 C17.55,5 18,5.45 18,6 L18,15 C18,15.55 17.55,16 17,16 L3,16 C2.45,16 2,15.55 2,15 Z</StreamGeometry>
     <StreamGeometry x:Key="FileIcon">M5,2 L12,2 L16,6 L16,17 C16,17.55 15.55,18 15,18 L5,18 C4.45,18 4,17.55 4,17 L4,3 C4,2.45 4.45,2 5,2 Z M12,2 L12,6 L16,6</StreamGeometry>
@@ -172,7 +172,7 @@
       <Setter Property="SelectionMode" Value="Single" />
       <Setter Property="GridLinesVisibility" Value="Horizontal" />
       <Setter Property="HeadersVisibility" Value="Column" />
-      <Setter Property="RowHeight" Value="28" />
+      <Setter Property="RowHeight" Value="26" />
       <Setter Property="FontSize" Value="{StaticResource ListFontSize}" />
     </Style>
     <!-- The DataGrid theme sets 15 px on cells; use the list size like the tree. -->
@@ -206,8 +206,10 @@
     <!-- Toolbar: path, scan and view controls in one slim row -->
     <Border x:Name="Toolbar" Classes="toolbar" DockPanel.Dock="Top">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-        <TextBlock Grid.Column="0" Classes="secondary" Text="Path" VerticalAlignment="Center" Margin="0,0,10,0" />
-        <TextBox Grid.Column="1" x:Name="PathBox" Text="{Binding Path}" Watermark="Folder to scan" MinWidth="160">
+        <TextBlock Grid.Column="0" Classes="secondary" Text="Path" VerticalAlignment="Center" Margin="0,0,10,0"
+                   FontSize="{StaticResource ListFontSize}" />
+        <TextBox Grid.Column="1" x:Name="PathBox" Text="{Binding Path}" Watermark="Folder to scan" MinWidth="160"
+                 FontSize="{StaticResource ListFontSize}" VerticalContentAlignment="Center">
           <TextBox.KeyBindings>
             <KeyBinding Gesture="Enter" Command="{Binding ScanCommand}" />
           </TextBox.KeyBindings>
@@ -573,7 +575,7 @@
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
-                  <DataGridTemplateColumn Header="FOLDERS" Width="88" MinWidth="88" SortMemberPath="Folders">
+                  <DataGridTemplateColumn Header="FOLDERS" Width="100" MinWidth="100" SortMemberPath="Folders">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate x:DataType="tabs:DetailsRow">
                         <TextBlock Text="{Binding FoldersText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" Classes="secondary" TextTrimming="CharacterEllipsis" />
@@ -638,7 +640,7 @@
             <ScrollViewer Margin="4,12,4,0" HorizontalScrollBarVisibility="Disabled">
               <StackPanel Spacing="10">
                 <TextBlock Classes="secondary" FontSize="12" Text="Space by time of the last change, in the selected size mode." />
-                <ItemsControl x:Name="AgeList" ItemsSource="{Binding Age.Rows}">
+                <ItemsControl x:Name="AgeList" ItemsSource="{Binding Age.Rows}" FontSize="{StaticResource ListFontSize}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="tabs:AgeRow">
                       <Grid ColumnDefinitions="130,*,84,96,56" Margin="0,4">
