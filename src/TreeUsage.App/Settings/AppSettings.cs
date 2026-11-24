@@ -31,6 +31,12 @@ public sealed record AppSettings
 
     public TreemapColorMode TreemapColorMode { get; init; } = TreemapColorMode.Folder;
 
+    /// <summary>Save every completed scan to the history database.</summary>
+    public bool HistoryEnabled { get; init; } = true;
+
+    /// <summary>Scans kept per scanned path.</summary>
+    public int HistoryKeepPerRoot { get; init; } = TreeUsage.Data.History.HistoryDefaults.KeepPerRoot;
+
     /// <summary>Tab shown on the right side.</summary>
     public InfoTab SelectedTab { get; init; } = InfoTab.Chart;
 
@@ -50,6 +56,8 @@ public sealed record AppSettings
         && UseAllocatedSize == other.UseAllocatedSize
         && TreemapColorMode == other.TreemapColorMode
         && SelectedTab == other.SelectedTab
+        && HistoryEnabled == other.HistoryEnabled
+        && HistoryKeepPerRoot == other.HistoryKeepPerRoot
         && TreeColumnWidths.SequenceEqual(other.TreeColumnWidths);
 
     public override int GetHashCode() => HashCode.Combine(Theme, PieOthersThresholdPercent, BarTopCount, ExcludedPaths.Count, ScanParallelism, ChartView, UseAllocatedSize, TreemapColorMode);

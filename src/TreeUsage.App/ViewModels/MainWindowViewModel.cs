@@ -5,6 +5,7 @@ using TreeUsage.App.Navigation;
 using TreeUsage.App.Settings;
 using TreeUsage.App.ViewModels.Tabs;
 using TreeUsage.Core.Deletion;
+using TreeUsage.Data.History;
 using TreeUsage.Core.Drives;
 using TreeUsage.Core.Formatting;
 using TreeUsage.Core.Model;
@@ -20,9 +21,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly ScanSettings? _scanSettings;
     private readonly ISettingsStore? _store;
     private readonly DeletionServices? _deletion;
+    private readonly IHistoryRepository? _history;
+    private readonly HistorySettings _historySettings;
     private bool _restoringView;
     private bool _keepTabScope;
-    private readonly NavigationHistory<DirectoryNode> _history = new();
+    private readonly NavigationHistory<DirectoryNode> _navigation = new();
     private bool _navigatingHistory;
 
     [ObservableProperty]
@@ -57,9 +60,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         ChartSettings? chartSettings = null,
         ScanSettings? scanSettings = null,
         ISettingsStore? store = null,
-        DeletionServices? deletion = null)
+        DeletionServices? deletion = null,
+        IHistoryRepository? history = null,
+        HistorySettings? historySettings = null)
     {
         _deletion = deletion;
+        _history = history;
+        _historySettings = historySettings ?? new HistorySettings();
+        History = new HistoryTabViewModel(history);
+        History.NavigationRequested += (_, relativePath) => OpenHistoryFolder(relativePath);
         _scanner = scanner;
         _driveProvider = driveProvider;
         _scanOptions = scanOptions;
@@ -161,6 +170,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     public TopFilesTabViewModel TopFiles { get; } = new();
 
+    public HistoryTabViewModel History { get; }
+
+    /// <summary>The last background save to the history (used by tests).</summary>
+    public Task HistorySave { get; private set; } = Task.CompletedTask;
+
     /// <summary>Index for the TabControl (order of <see cref="InfoTab"/>).</summary>
     public int SelectedTabIndex
     {
@@ -180,7 +194,58 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Extensions.IsActive = value == InfoTab.Extensions;
         Age.IsActive = value == InfoTab.Age;
         TopFiles.IsActive = value == InfoTab.TopFiles;
+        History.IsActive = value == InfoTab.History;
         SaveView();
+    }
+
+    /// <summary>Opens a folder of the history comparison in the tree, if it exists in the current scan.</summary>
+    private void OpenHistoryFolder(string relativePath)
+    {
+        if (Tree.Root is not { } root || History.SelectedRoot is not { } historyRoot
+            || !string.Equals(SqliteHistoryRepository.NormalizeRoot(root.FullPath), historyRoot,
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+        {
+            StatusText = "Scan this path to open folders from its history.";
+            return;
+        }
+
+        DirectoryNode? node = root;
+        foreach (var name in relativePath.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            node = node?.Directories.FirstOrDefault(d => d.Name == name);
+        }
+
+        if (node is null)
+        {
+            StatusText = $"\"{relativePath}\" does not exist in the current scan.";
+            return;
+        }
+
+        Tree.SelectNode(node);
+    }
+
+    /// <summary>Saves the scan to the history in the background and deletes old scans of the path.</summary>
+    private async Task SaveToHistoryAsync(ScanResult result)
+    {
+        if (_history is not { } history || !_historySettings.SaveEveryScan)
+        {
+            return;
+        }
+
+        var keep = _historySettings.KeepPerRoot;
+        try
+        {
+            await Task.Run(() =>
+            {
+                history.Save(result);
+                history.Prune(result.Root.FullPath, keep);
+            });
+            History.Invalidate();
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            StatusText += $"  -  not saved to the history: {ex.Message}";
+        }
     }
 
     /// <summary>Selects <paramref name="node"/> in the tree without changing the folder the tabs analyze.</summary>
@@ -272,6 +337,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Pie.Show(directory, Tree.Metric, freeSpace);
         Bar.Show(directory, Tree.Metric, freeSpace);
         Treemap.Show(directory, Tree.Metric);
+        History.Show(Tree.Root?.FullPath, Tree.Metric);
         if (!_keepTabScope)
         {
             Details.Show(directory, Tree.Metric);
@@ -281,7 +347,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         }
         if (directory is not null && !_navigatingHistory)
         {
-            _history.Visit(directory);
+            _navigation.Visit(directory);
         }
 
         OnPropertyChanged(nameof(CanGoUp));
@@ -290,15 +356,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         ForwardCommand.NotifyCanExecuteChanged();
     }
 
-    public bool CanGoBack => _history.CanGoBack;
+    public bool CanGoBack => _navigation.CanGoBack;
 
-    public bool CanGoForward => _history.CanGoForward;
+    public bool CanGoForward => _navigation.CanGoForward;
 
     [RelayCommand(CanExecute = nameof(CanGoBack))]
-    private void Back() => NavigateHistory(_history.GoBack(IsInCurrentTree));
+    private void Back() => NavigateHistory(_navigation.GoBack(IsInCurrentTree));
 
     [RelayCommand(CanExecute = nameof(CanGoForward))]
-    private void Forward() => NavigateHistory(_history.GoForward(IsInCurrentTree));
+    private void Forward() => NavigateHistory(_navigation.GoForward(IsInCurrentTree));
 
     private void NavigateHistory(DirectoryNode? target)
     {
@@ -458,12 +524,15 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         {
             var result = await _scanner.ScanAsync(path, EffectiveScanOptions, progress, cancellationToken);
             LastResult = result;
-            _history.Clear();
+            _navigation.Clear();
             Tree.Load(result.Root);
             StatusText = ($"{result.Root.FileCount:N0} files, {result.Root.FolderCount:N0} folders, " +
                 $"{ByteSizeFormatter.Format(result.Root.Size)} (allocated {ByteSizeFormatter.Format(result.Root.Allocated)}) " +
                 $"in {result.Duration.TotalSeconds:F1} s" +
                 (result.ErrorCount > 0 ? $", {result.ErrorCount:N0} folders could not be read" : string.Empty));
+
+            // Not awaited: the scan is finished; saving runs in the background.
+            HistorySave = SaveToHistoryAsync(result);
         }
         catch (OperationCanceledException)
         {

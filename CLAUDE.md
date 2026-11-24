@@ -30,6 +30,7 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 - Ansichten: Pie Chart, Bar Chart, Treemap Chart (Wechsel ohne neuen Scan, alle lesen dasselbe Datenmodell)
 - Layout: schlanke Toolbar (kein Ribbon), Verzeichnisbaum links mit Größe/Balken/Prozent, Laufwerksliste unten links, Diagramm rechts
 - Tabs: Chart, Details, Extensions, Age of Files, Top Files, History (Users-Tab gestrichen). Alle Tabs zeigen den im Baum gewählten Ordner; Berechnung nur für den sichtbaren Tab, im Hintergrund und abbrechbar (`AnalysisTabViewModel`), Auswertungen in `Core/Analysis/FileStatistics`.
+- History (M8): `TreeUsage.Data/History/SqliteHistoryRepository` (Microsoft.Data.Sqlite 8.0.34, MIT; SQLitePCLRaw Apache-2.0), Datei `~/.local/share/TreeUsage/history.db` (Windows `%LOCALAPPDATA%\TreeUsage`). Jeder Scan wird automatisch im Hintergrund gespeichert (abschaltbar, O4), nur Ordner ab 1 MiB (Pfade relativ zum Scan-Ordner mit `/`), pro Pfad die letzten N Scans (Standard 30). Schema-Version in `PRAGMA user_version`; neuere Schemas werden abgelehnt. Tests verwenden eine eigene Datenbank im Temp-Ordner, nie die echte.
 - Tabellen mit `Avalonia.Controls.DataGrid` (MIT, 11.3.13 – eigene Versionierung, letzte 11.x); Farben über `DataGrid…Brush`-Schlüssel in `ThemeResources`. Feste Spalten mit `MinWidth = Width`, sonst quetscht das DataGrid sie statt horizontal zu scrollen.
 - Dateien/Ordner löschen: nur in den Papierkorb, mit Bestätigungsdialog, Systempfade gesperrt
   - Pfadprüfung über `DeletionGuard` (Core) mit `PlatformProtectedPaths`: Wurzeln, Scan-Wurzel, `/home`, Home-Ordner, Systembäume (`/usr`, `/etc`, `/var`, … bzw. `C:\Windows`, Program Files, ProgramData) gesperrt.
@@ -42,7 +43,7 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 
 ## UI-Bereiche (gemeinsame Begriffe)
 - Verbindliche Bezeichnungen mit Kürzeln und Bildern: `docs/ui-bereiche.md`. Der Benutzer benennt Änderungswünsche mit diesen Kürzeln; in Antworten dieselben Kürzel verwenden.
-- Kurzfassung: **A** Werkzeugleiste (A1 Pfadfeld, A2 Scan/Stop, A3 Größen-Schalter, A4 Refresh drives, A5 Options) · **B** Verzeichnisbaum (B1 Spaltenkopf, B2 Baumliste) · **C** Laufwerksliste · **S1** Laufwerks-Trenner, **S2** Haupttrenner · **D** Analysebereich (D1 Tab-Leiste; D2 Chart-Tab mit D2a Ansichts-Umschalter, D2b Export/Up, D2c Treemap-Färbung, D2d Diagrammfläche, D2e Hover-Zeile, D2f Legende; D3 Details mit D3a Kennzahlen, D3b Tabelle; D4 Extensions; D5 Age of Files; D6 Top Files) · **E** Statusleiste · **O** Optionsdialog (O1–O3) · **L** Lösch-Bestätigung.
+- Kurzfassung: **A** Werkzeugleiste (A1 Pfadfeld, A2 Scan/Stop, A3 Größen-Schalter, A4 Refresh drives, A5 Options) · **B** Verzeichnisbaum (B1 Spaltenkopf, B2 Baumliste) · **C** Laufwerksliste · **S1** Laufwerks-Trenner, **S2** Haupttrenner · **D** Analysebereich (D1 Tab-Leiste; D2 Chart-Tab mit D2a Ansichts-Umschalter, D2b Export/Up, D2c Treemap-Färbung, D2d Diagrammfläche, D2e Hover-Zeile, D2f Legende; D3 Details mit D3a Kennzahlen, D3b Tabelle; D4 Extensions; D5 Age of Files; D6 Top Files; D7 History mit D7a Pfad, D7b Scan-Liste, D7c Vergleichsauswahl, D7d Änderungstabelle) · **E** Statusleiste · **O** Optionsdialog (O1–O4) · **L** Lösch-Bestätigung.
 - Neue oder umgebaute Bereiche: `x:Name` vergeben, `docs/ui-bereiche.md` und die Bilder in `docs/images/` mitpflegen.
 
 ## Themes und Einstellungen
@@ -72,7 +73,7 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 - M5 Treemap (SkiaSharp, Hover-Tooltip, Drilldown, Farbe nach Ordner oder Dateityp)
 - M6 Komfort: Zurück/Vor/Hoch, Export (PNG), Einstellungen (ausgeschlossene Ordner, Scan-Parallelität, Ansicht merken), Löschen (Papierkorb). Zoom wurde gestrichen.
 - M7 Tabs: Details, Extensions, Age of Files, Top Files (Users gestrichen)
-- M8 History mit SQLite (Scans speichern und vergleichen)
+- M8 History mit SQLite (Scans speichern und vergleichen): automatisch gespeichert, Ordner ab 1 MiB, Vergleich im History-Tab D7
 - M9 Härtung, Windows-Installer, `.deb`, Doku
 - Später: Windows-MFT-Turbo-Modus
 

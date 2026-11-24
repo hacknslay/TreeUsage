@@ -47,7 +47,7 @@ public partial class MainWindow : Window
 
         // Table columns only grow: their header padding and sort glyph do not shrink with the text.
         var tableScale = Math.Max(1, scale);
-        foreach (var grid in new[] { DetailsGrid, ExtensionsGrid, TopFilesGrid })
+        foreach (var grid in new[] { DetailsGrid, ExtensionsGrid, TopFilesGrid, HistoryScansGrid, HistoryChangesGrid })
         {
             foreach (var column in grid.Columns)
             {
@@ -223,6 +223,14 @@ public partial class MainWindow : Window
         if (ViewModel is { } vm && sender is DataGrid { SelectedItem: TopFileRow row })
         {
             vm.TopFiles.Open(row.File);
+        }
+    }
+
+    private void OnHistoryDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (ViewModel is { } vm && sender is DataGrid { SelectedItem: HistoryChangeRow row })
+        {
+            vm.History.Open(row);
         }
     }
 }
