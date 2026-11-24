@@ -767,18 +767,18 @@
               <!-- D7c: choose the two scans -->
               <WrapPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,6" IsVisible="{Binding History.HasScans}">
                 <TextBlock Classes="secondary" Text="Compare" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <ComboBox x:Name="HistoryOlderBox" MinWidth="220" ItemsSource="{Binding History.Scans}" SelectedItem="{Binding History.OlderScan}">
+                <ComboBox x:Name="HistoryOlderBox" MinWidth="170" ItemsSource="{Binding History.Scans}" SelectedItem="{Binding History.OlderScan}">
                   <ComboBox.ItemTemplate>
                     <DataTemplate x:DataType="tabs:HistoryScanRow">
-                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Text="{Binding DateText}" />
                     </DataTemplate>
                   </ComboBox.ItemTemplate>
                 </ComboBox>
                 <TextBlock Classes="secondary" Text="with" VerticalAlignment="Center" Margin="8,0" />
-                <ComboBox x:Name="HistoryNewerBox" MinWidth="220" ItemsSource="{Binding History.Scans}" SelectedItem="{Binding History.NewerScan}">
+                <ComboBox x:Name="HistoryNewerBox" MinWidth="170" ItemsSource="{Binding History.Scans}" SelectedItem="{Binding History.NewerScan}">
                   <ComboBox.ItemTemplate>
                     <DataTemplate x:DataType="tabs:HistoryScanRow">
-                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Text="{Binding DateText}" />
                     </DataTemplate>
                   </ComboBox.ItemTemplate>
                 </ComboBox>

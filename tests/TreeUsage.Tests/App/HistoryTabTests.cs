@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using TreeUsage.App.Settings;
 using TreeUsage.App.Theming;
@@ -202,6 +203,9 @@ public sealed class HistoryTabTests : IDisposable
         window.FindControl<DataGrid>("HistoryScansGrid")!.IsEffectivelyVisible.Should().BeTrue();
         window.FindControl<DataGrid>("HistoryChangesGrid")!.ItemsSource!.Cast<object>().Should().HaveCount(4);
         window.FindControl<ComboBox>("HistoryNewerBox")!.SelectedItem.Should().BeSameAs(vm.History.Scans[0]);
+        window.FindControl<ComboBox>("HistoryNewerBox")!.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => !string.IsNullOrEmpty(t.Text)).Select(t => t.Text)
+            .Should().ContainSingle().Which.Should().Be(vm.History.Scans[0].DateText, "the selector shows only the date");
 
         using var frame = window.CaptureRenderedFrame();
         var dir = Path.Combine(AppContext.BaseDirectory, "TestResults");

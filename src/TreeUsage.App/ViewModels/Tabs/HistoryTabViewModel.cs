@@ -19,9 +19,6 @@ public sealed record HistoryScanRow(ScanSummary Scan, long Value, double Fractio
 
     public string DurationText => Scan.Duration.TotalSeconds.ToString("F1", CultureInfo.CurrentCulture) + " s";
 
-    /// <summary>Text for the compare selectors.</summary>
-    public string Label => $"{DateText}  -  {ValueText}";
-
     public ChartColorKind ColorKind => ChartColorKind.Series;
 
     public int ColorIndex => 0;
