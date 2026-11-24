@@ -5,5 +5,6 @@
   <!-- Colors come from TreeUsage.App.Theming (ThemePalettes/ThemeResources), applied at runtime by ThemeService. -->
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
   </Application.Styles>
 </Application>

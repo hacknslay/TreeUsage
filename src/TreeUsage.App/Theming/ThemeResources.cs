@@ -158,6 +158,37 @@ public static class ThemeResources
         Brush("ComboBoxItemBackgroundSelected", p.Selection);
         Brush("ComboBoxItemBackgroundSelectedPointerOver", p.Selection);
 
+        // Data grid (Avalonia.Controls.DataGrid Fluent theme)
+        Brush("DataGridColumnHeaderBackgroundBrush", p.PanelAlt);
+        Brush("DataGridColumnHeaderForegroundBrush", p.TextSecondary);
+        Brush("DataGridColumnHeaderHoveredBackgroundBrush", p.RowHover);
+        Brush("DataGridColumnHeaderPressedBackgroundBrush", p.ControlPressed);
+        Brush("DataGridColumnHeaderDraggedBackgroundBrush", p.ControlHover);
+        Brush("DataGridCellBackgroundBrush", Colors.Transparent);
+        Brush("DataGridRowBackgroundBrush", Colors.Transparent);
+        Brush("DataGridDetailsPresenterBackgroundBrush", p.Card);
+        Brush("DataGridGridLinesBrush", p.Divider);
+        Brush("DataGridFillerColumnGridLinesBrush", p.Divider);
+        d["DataGridRowHoveredBackgroundColor"] = p.RowHover;
+        Brush("DataGridRowSelectedBackgroundBrush", p.Selection);
+        Brush("DataGridRowSelectedHoveredBackgroundBrush", p.Selection);
+        Brush("DataGridRowSelectedUnfocusedBackgroundBrush", p.Selection);
+        Brush("DataGridRowSelectedHoveredUnfocusedBackgroundBrush", p.Selection);
+        d["DataGridRowSelectedBackgroundOpacity"] = 1.0;
+        d["DataGridRowSelectedHoveredBackgroundOpacity"] = 1.0;
+        d["DataGridRowSelectedUnfocusedBackgroundOpacity"] = 1.0;
+        d["DataGridRowSelectedHoveredUnfocusedBackgroundOpacity"] = 1.0;
+        Brush("DataGridCellFocusVisualPrimaryBrush", Colors.Transparent);
+        Brush("DataGridCellFocusVisualSecondaryBrush", Colors.Transparent);
+        Brush("DataGridCurrencyVisualPrimaryBrush", Colors.Transparent);
+
+        // Tab headers
+        Brush("TabItemHeaderForegroundUnselected", p.TextSecondary);
+        Brush("TabItemHeaderForegroundUnselectedPointerOver", p.TextPrimary);
+        Brush("TabItemHeaderForegroundSelected", p.TextPrimary);
+        Brush("TabItemHeaderForegroundSelectedPointerOver", p.TextPrimary);
+        Brush("TabItemHeaderSelectedPipeFill", p.Accent);
+
         // Tooltips
         Brush("ToolTipBackground", p.Card);
         Brush("ToolTipForeground", p.TextPrimary);

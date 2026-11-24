@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TreeUsage.App.Navigation;
 using TreeUsage.App.Settings;
+using TreeUsage.App.ViewModels.Tabs;
 using TreeUsage.Core.Deletion;
 using TreeUsage.Core.Drives;
 using TreeUsage.Core.Formatting;
@@ -20,6 +21,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly ISettingsStore? _store;
     private readonly DeletionServices? _deletion;
     private bool _restoringView;
+    private bool _keepTabScope;
     private readonly NavigationHistory<DirectoryNode> _history = new();
     private bool _navigatingHistory;
 
@@ -44,6 +46,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsPieView), nameof(IsBarView), nameof(IsTreemapView))]
     private ChartView _chartView = ChartView.Pie;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedTabIndex))]
+    private InfoTab _selectedTab = InfoTab.Chart;
+
     public MainWindowViewModel(
         IDiskScanner scanner,
         IDriveProvider driveProvider,
@@ -66,6 +72,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Pie.NavigationRequested += (_, directory) => Tree.SelectNode(directory);
         Bar.NavigationRequested += (_, directory) => Tree.SelectNode(directory);
         Treemap.NavigationRequested += (_, directory) => Tree.SelectNode(directory);
+        Details.NavigationRequested += (_, node) => Tree.SelectNode(node);
+        TopFiles.NavigationRequested += (_, node) => SelectKeepingTabScope(node);
         Tree.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(DirectoryTreeViewModel.SelectedRow))
@@ -103,6 +111,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             ChartView = settings.ChartView;
             UseAllocatedSize = settings.UseAllocatedSize;
             Treemap.ColorMode = settings.TreemapColorMode;
+            SelectedTab = settings.SelectedTab;
             Tree.Columns.Apply(settings.TreeColumnWidths);
         }
         finally
@@ -125,6 +134,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             UseAllocatedSize = UseAllocatedSize,
             TreemapColorMode = Treemap.ColorMode,
             TreeColumnWidths = Tree.Columns.Widths.ToList(),
+            SelectedTab = SelectedTab,
         };
         if (!updated.Equals(current))
         {
@@ -142,6 +152,50 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public BarChartViewModel Bar { get; }
 
     public TreemapViewModel Treemap { get; } = new();
+
+    public DetailsTabViewModel Details { get; } = new();
+
+    public ExtensionsTabViewModel Extensions { get; } = new();
+
+    public AgeTabViewModel Age { get; } = new();
+
+    public TopFilesTabViewModel TopFiles { get; } = new();
+
+    /// <summary>Index for the TabControl (order of <see cref="InfoTab"/>).</summary>
+    public int SelectedTabIndex
+    {
+        get => (int)SelectedTab;
+        set
+        {
+            if (Enum.IsDefined(typeof(InfoTab), value))
+            {
+                SelectedTab = (InfoTab)value;
+            }
+        }
+    }
+
+    partial void OnSelectedTabChanged(InfoTab value)
+    {
+        Details.IsActive = value == InfoTab.Details;
+        Extensions.IsActive = value == InfoTab.Extensions;
+        Age.IsActive = value == InfoTab.Age;
+        TopFiles.IsActive = value == InfoTab.TopFiles;
+        SaveView();
+    }
+
+    /// <summary>Selects <paramref name="node"/> in the tree without changing the folder the tabs analyze.</summary>
+    private void SelectKeepingTabScope(FileSystemNode node)
+    {
+        _keepTabScope = true;
+        try
+        {
+            Tree.SelectNode(node);
+        }
+        finally
+        {
+            _keepTabScope = false;
+        }
+    }
 
     public bool IsTreemapView
     {
@@ -218,6 +272,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         Pie.Show(directory, Tree.Metric, freeSpace);
         Bar.Show(directory, Tree.Metric, freeSpace);
         Treemap.Show(directory, Tree.Metric);
+        if (!_keepTabScope)
+        {
+            Details.Show(directory, Tree.Metric);
+            Extensions.Show(directory, Tree.Metric);
+            Age.Show(directory, Tree.Metric);
+            TopFiles.Show(directory, Tree.Metric);
+        }
         if (directory is not null && !_navigatingHistory)
         {
             _history.Visit(directory);
@@ -303,6 +364,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         parent?.RemoveChild(node);
         Tree.Refresh(next);
         UpdateCharts();
+        Details.Invalidate();
+        Extensions.Invalidate();
+        Age.Invalidate();
+        TopFiles.Invalidate();
         StatusText = $"Moved \"{request.Name}\" ({request.SizeText}) to the trash.";
     }
 

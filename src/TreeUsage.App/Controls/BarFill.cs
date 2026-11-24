@@ -53,7 +53,7 @@ public sealed class BarFill : Control
             context.DrawRectangle(track, null, new Rect(size), radius, radius);
         }
 
-        if (Item is not { } item)
+        if (Item is not { } item || Fraction <= 0)
         {
             return;
         }

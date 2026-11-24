@@ -1,5 +1,6 @@
 using TreeUsage.App.Theming;
 using TreeUsage.App.ViewModels;
+using TreeUsage.App.ViewModels.Tabs;
 
 namespace TreeUsage.App.Settings;
 
@@ -27,6 +28,9 @@ public sealed record AppSettings
 
     public TreemapColorMode TreemapColorMode { get; init; } = TreemapColorMode.Folder;
 
+    /// <summary>Tab shown on the right side.</summary>
+    public InfoTab SelectedTab { get; init; } = InfoTab.Chart;
+
     /// <summary>Widths of the tree columns Size, bar, % parent, Files (empty = defaults).</summary>
     public IReadOnlyList<double> TreeColumnWidths { get; init; } = [];
 
@@ -41,6 +45,7 @@ public sealed record AppSettings
         && ChartView == other.ChartView
         && UseAllocatedSize == other.UseAllocatedSize
         && TreemapColorMode == other.TreemapColorMode
+        && SelectedTab == other.SelectedTab
         && TreeColumnWidths.SequenceEqual(other.TreeColumnWidths);
 
     public override int GetHashCode() => HashCode.Combine(Theme, PieOthersThresholdPercent, BarTopCount, ExcludedPaths.Count, ScanParallelism, ChartView, UseAllocatedSize, TreemapColorMode);
