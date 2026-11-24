@@ -34,6 +34,12 @@ public sealed partial class OptionsViewModel : ViewModelBase
     private decimal? _scanParallelism;
 
     [ObservableProperty]
+    private bool _saveEveryScan;
+
+    [ObservableProperty]
+    private decimal? _historyKeepPerRoot;
+
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddExcludedPathCommand))]
     private string _newExcludedPath = string.Empty;
 
@@ -46,8 +52,14 @@ public sealed partial class OptionsViewModel : ViewModelBase
         ISettingsStore? store = null,
         ScanSettings? scanSettings = null,
         IReadOnlyList<string>? defaultExcludedPaths = null,
-        FontService? fontService = null)
+        FontService? fontService = null,
+        HistorySettings? historySettings = null,
+        string? historyDatabasePath = null)
     {
+        HistorySettings = historySettings ?? new HistorySettings();
+        HistoryDatabasePath = historyDatabasePath ?? string.Empty;
+        _saveEveryScan = HistorySettings.SaveEveryScan;
+        _historyKeepPerRoot = HistorySettings.KeepPerRoot;
         _fontService = fontService;
         _baseFontSize = fontService?.Sizes.Base ?? FontSizes.DefaultBase;
         _themeService = themeService;
@@ -74,6 +86,34 @@ public sealed partial class OptionsViewModel : ViewModelBase
     public IReadOnlyList<ThemeOption> Themes { get; }
 
     public ChartSettings ChartSettings { get; }
+
+    public HistorySettings HistorySettings { get; }
+
+    /// <summary>Location of the history database (shown in the dialog).</summary>
+    public string HistoryDatabasePath { get; }
+
+    partial void OnSaveEveryScanChanged(bool value)
+    {
+        if (HistorySettings.SaveEveryScan == value)
+        {
+            return;
+        }
+
+        HistorySettings.SaveEveryScan = value;
+        _store?.Save(_store.Load() with { HistoryEnabled = value });
+    }
+
+    partial void OnHistoryKeepPerRootChanged(decimal? value)
+    {
+        var keep = HistorySettings.ClampKeep((int)Math.Round(value ?? TreeUsage.Data.History.HistoryDefaults.KeepPerRoot));
+        if (keep == HistorySettings.KeepPerRoot)
+        {
+            return;
+        }
+
+        HistorySettings.KeepPerRoot = keep;
+        _store?.Save(_store.Load() with { HistoryKeepPerRoot = keep });
+    }
 
     public string BaseFontSizeText => $"{BaseFontSize:0} px";
 

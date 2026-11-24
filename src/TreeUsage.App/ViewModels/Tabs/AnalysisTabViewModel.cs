@@ -11,6 +11,7 @@ public enum InfoTab
     Extensions,
     Age,
     TopFiles,
+    History,
 }
 
 /// <summary>

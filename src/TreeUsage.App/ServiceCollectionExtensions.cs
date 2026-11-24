@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Microsoft.Extensions.DependencyInjection;
 using TreeUsage.Core.Drives;
+using TreeUsage.Data.History;
 using TreeUsage.Core.Scanning;
 using TreeUsage.Platform;
 using TreeUsage.Platform.Drives;
@@ -37,6 +38,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<FontService>();
         services.AddSingleton(sp => ChartSettings.FromAppSettings(sp.GetRequiredService<ISettingsStore>().Load()));
         services.AddSingleton(sp => ScanSettings.FromAppSettings(sp.GetRequiredService<ISettingsStore>().Load()));
+        services.AddSingleton(sp => HistorySettings.FromAppSettings(sp.GetRequiredService<ISettingsStore>().Load()));
+        services.AddSingleton<IHistoryRepository>(_ => new SqliteHistoryRepository(SqliteHistoryRepository.DefaultPath()));
 
         // View models
         services.AddSingleton<MainWindowViewModel>();
@@ -46,7 +49,9 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<ISettingsStore>(),
             sp.GetRequiredService<ScanSettings>(),
             PlatformScanDefaults.DefaultExcludedPaths,
-            sp.GetRequiredService<FontService>()));
+            sp.GetRequiredService<FontService>(),
+            sp.GetRequiredService<HistorySettings>(),
+            (sp.GetRequiredService<IHistoryRepository>() as SqliteHistoryRepository)?.DatabasePath));
 
         // Views
         services.AddTransient(sp => new OptionsWindow

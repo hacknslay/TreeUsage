@@ -104,6 +104,18 @@
       <TextBlock Text="{Binding DefaultExcludedPathsText}" TextWrapping="Wrap" FontSize="{DynamicResource SmallFontSize}"
                  Foreground="{DynamicResource TextSecondaryBrush}" />
     </StackPanel>
+    <TextBlock Text="HISTORY" FontSize="{DynamicResource HeaderFontSize}" FontWeight="SemiBold" LetterSpacing="0.6"
+               Foreground="{DynamicResource TextSecondaryBrush}" />
+    <StackPanel Spacing="6">
+      <CheckBox x:Name="SaveEveryScanBox" Content="Save every completed scan to the history" IsChecked="{Binding SaveEveryScan}" />
+      <Label Content="Scans kept per path" Target="HistoryKeepBox" Padding="0" />
+      <NumericUpDown x:Name="HistoryKeepBox" HorizontalAlignment="Left" Width="160"
+                     Value="{Binding HistoryKeepPerRoot}" Minimum="1" Maximum="500" Increment="1" FormatString="0" />
+      <TextBlock Text="Folders of at least 1 MiB are stored; older scans of a path are deleted automatically."
+                 TextWrapping="Wrap" FontSize="{DynamicResource SmallFontSize}" Foreground="{DynamicResource TextSecondaryBrush}" />
+      <SelectableTextBlock Text="{Binding HistoryDatabasePath}" TextWrapping="Wrap" FontSize="{DynamicResource SmallFontSize}"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+    </StackPanel>
     <Button Content="Close" HorizontalAlignment="Right" MinWidth="80" IsDefault="True" IsCancel="True"
             Click="OnCloseClick" />
   </StackPanel>

@@ -51,6 +51,13 @@
     <Style Selector="TextBlock.error">
       <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
     </Style>
+    <!-- History changes: more space used is a warning, freed space is good -->
+    <Style Selector="TextBlock.growth">
+      <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+    <Style Selector="TextBlock.shrink">
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
     <Style Selector="TextBlock.hardlink">
       <Setter Property="FontStyle" Value="Italic" />
       <Setter Property="Opacity" Value="0.6" />
@@ -698,6 +705,130 @@
                 </DataGridTemplateColumn>
               </DataGrid.Columns>
             </DataGrid>
+          </TabItem>
+          <TabItem Header="History">
+            <Grid x:Name="HistoryView" RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="4,12,4,0">
+              <!-- D7a: path selection -->
+              <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,10">
+                <TextBlock Classes="secondary" Text="Path" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <ComboBox Grid.Column="1" x:Name="HistoryRootBox" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding History.Roots}" SelectedItem="{Binding History.SelectedRoot}" />
+              </Grid>
+
+              <!-- D7b: saved scans with size bars (the history at a glance) -->
+              <Grid Grid.Row="1" RowDefinitions="Auto,Auto">
+                <TextBlock Classes="secondary" Text="{Binding History.EmptyText}" TextWrapping="Wrap"
+                           IsVisible="{Binding !History.HasScans}" Margin="0,4,0,10" />
+                <TextBlock Classes="error" Text="{Binding History.Error}" TextWrapping="Wrap"
+                           IsVisible="{Binding History.Error, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="0,4,0,10" />
+                <DataGrid Grid.Row="1" x:Name="HistoryScansGrid" ItemsSource="{Binding History.Scans}" MaxHeight="230"
+                          IsVisible="{Binding History.HasScans}">
+                  <DataGrid.Columns>
+                  <DataGridTemplateColumn Header="DATE" Width="150" MinWidth="150" SortMemberPath="Started">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="tabs:HistoryScanRow">
+                        <TextBlock Text="{Binding DateText}" Margin="8,0" VerticalAlignment="Center" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn Header="SIZE" Width="90" MinWidth="90" SortMemberPath="Value">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="tabs:HistoryScanRow">
+                        <TextBlock Text="{Binding ValueText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn Header="" Width="*" MinWidth="80">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="tabs:HistoryScanRow">
+                        <controls:BarFill Height="8" Margin="8,0" VerticalAlignment="Center" Item="{Binding}"
+                                          Fraction="{Binding Fraction}" TrackBrush="{DynamicResource BarTrackBrush}" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn Header="FILES" Width="90" MinWidth="90" SortMemberPath="Scan.FileCount">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="tabs:HistoryScanRow">
+                        <TextBlock Text="{Binding FilesText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" Classes="secondary" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn Header="DURATION" Width="112" MinWidth="112" SortMemberPath="Scan.Duration">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="tabs:HistoryScanRow">
+                        <TextBlock Text="{Binding DurationText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" Classes="secondary" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  </DataGrid.Columns>
+                </DataGrid>
+              </Grid>
+
+              <!-- D7c: choose the two scans -->
+              <WrapPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,6" IsVisible="{Binding History.HasScans}">
+                <TextBlock Classes="secondary" Text="Compare" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <ComboBox x:Name="HistoryOlderBox" MinWidth="170" ItemsSource="{Binding History.Scans}" SelectedItem="{Binding History.OlderScan}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="tabs:HistoryScanRow">
+                      <TextBlock Text="{Binding DateText}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Classes="secondary" Text="with" VerticalAlignment="Center" Margin="8,0" />
+                <ComboBox x:Name="HistoryNewerBox" MinWidth="170" ItemsSource="{Binding History.Scans}" SelectedItem="{Binding History.NewerScan}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="tabs:HistoryScanRow">
+                      <TextBlock Text="{Binding DateText}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </WrapPanel>
+              <TextBlock Grid.Row="3" Classes="secondary" Text="{Binding History.ComparisonSummary}" TextWrapping="Wrap"
+                         FontSize="{DynamicResource SmallFontSize}" Margin="0,0,0,8" IsVisible="{Binding History.HasScans}" />
+
+              <!-- D7d: changed folders -->
+              <DataGrid Grid.Row="4" x:Name="HistoryChangesGrid" ItemsSource="{Binding History.Changes}"
+                        IsVisible="{Binding History.HasScans}" DoubleTapped="OnHistoryDoubleTapped">
+                <DataGrid.Columns>
+                  <DataGridTemplateColumn Header="FOLDER" Width="*" MinWidth="160" SortMemberPath="RelativePath">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="tabs:HistoryChangeRow">
+                        <TextBlock Text="{Binding Folder}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn Header="BEFORE" Width="104" MinWidth="104" SortMemberPath="Before">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="tabs:HistoryChangeRow">
+                        <TextBlock Text="{Binding BeforeText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" Classes="secondary" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn Header="AFTER" Width="104" MinWidth="104" SortMemberPath="After">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="tabs:HistoryChangeRow">
+                        <TextBlock Text="{Binding AfterText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn Header="CHANGE" Width="112" MinWidth="112" SortMemberPath="Delta">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="tabs:HistoryChangeRow">
+                        <TextBlock Text="{Binding DeltaText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold"
+                                   Classes.growth="{Binding IsGrowth}" Classes.shrink="{Binding IsShrink}" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn Header="%" Width="80" MinWidth="80" SortMemberPath="Percent">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate x:DataType="tabs:HistoryChangeRow">
+                        <TextBlock Text="{Binding PercentText}" Margin="8,0" HorizontalAlignment="Right" VerticalAlignment="Center" Classes="secondary" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                </DataGrid.Columns>
+              </DataGrid>
+            </Grid>
           </TabItem>
         </TabControl>
       </Border>

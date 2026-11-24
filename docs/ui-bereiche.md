@@ -25,7 +25,7 @@ Die Spalte „Im Code“ nennt den `x:Name` in `src/TreeUsage.App/Views/MainWind
 | S1 | Laufwerks-Trenner | Waagerechter Trenner zwischen **B** und **C** | `DriveSplitter` |
 | S2 | Haupttrenner | Senkrechter Trenner zwischen links und **D** | `MainSplitter` |
 | **D** | Analysebereich | Rechte Seite mit Tabs | `AnalysisPanel`, `InfoTabs` |
-| D1 | Tab-Leiste | Chart, Details, Extensions, Age of Files, Top Files | `InfoTabs` |
+| D1 | Tab-Leiste | Chart, Details, Extensions, Age of Files, Top Files, History | `InfoTabs` |
 | **E** | Statusleiste | Unterste Zeile mit Scan-Status und Meldungen | `StatusBar` |
 
 ## Analysebereich (D) – Tabs
@@ -45,6 +45,11 @@ Die Spalte „Im Code“ nennt den `x:Name` in `src/TreeUsage.App/Views/MainWind
 | **D4** | Extensions-Tab | Tabelle nach Dateiendung | `ExtensionsGrid` |
 | **D5** | Age-of-Files-Tab | Altersklassen mit Balken | `AgeList` |
 | **D6** | Top-Files-Tab | Tabelle der größten Dateien | `TopFilesGrid` |
+| **D7** | History-Tab | Gespeicherte Scans und ihr Vergleich | `HistoryView` |
+| D7a | Pfad-Auswahl | Pfad, dessen gespeicherte Scans gezeigt werden | `HistoryRootBox` |
+| D7b | Scan-Liste | Gespeicherte Scans mit Datum, Größe als Balken (Verlauf), Dateien, Dauer | `HistoryScansGrid` |
+| D7c | Vergleichsauswahl | „Compare … with …“ und die Zusammenfassung darunter | `HistoryOlderBox`, `HistoryNewerBox` |
+| D7d | Änderungstabelle | Ordner mit BEFORE, AFTER, CHANGE, % (orange = mehr belegt, grün = frei geworden) | `HistoryChangesGrid` |
 
 ## Dialoge
 
@@ -54,11 +59,12 @@ Die Spalte „Im Code“ nennt den `x:Name` in `src/TreeUsage.App/Views/MainWind
 | O1 | Appearance | Theme, Textgröße (Grundgröße 11–18 px) | `ThemeBox`, `FontSizeSlider` |
 | O2 | Charts | Pie-Schwellwert, Anzahl Balken | `ThresholdBox`, `BarCountBox` |
 | O3 | Scan | Parallelität, ausgeschlossene Ordner | `ParallelismBox`, `ExcludedPathBox`, `ExcludedList` |
+| O4 | History | Jeden Scan speichern, Anzahl Scans pro Pfad, Ort der Datenbank | `SaveEveryScanBox`, `HistoryKeepBox` |
 | **L** | Lösch-Bestätigung | „Move to trash?“ | `Views/ConfirmDeleteWindow.axaml` |
 
 ## Begriffe innerhalb der Bereiche
 
-- **Zeile** = ein Eintrag in **B2**, **C** oder einer Tabelle (D3b, D4, D6).
+- **Zeile** = ein Eintrag in **B2**, **C** oder einer Tabelle (D3b, D4, D6, D7b, D7d).
 - **Spalte** wird mit dem Kopftext benannt, z. B. „B1/SIZE“ oder „D6/FOLDER“.
 - **Kachel** = ein Rechteck der Treemap in **D2d**; **Segment** = ein Kreisstück im Pie; **Balken** = eine Zeile im Bar-Diagramm.
 - **Größenart** = der Zustand von **A3** (belegt oder logisch); alle Größen, Balken und Prozente richten sich danach.
