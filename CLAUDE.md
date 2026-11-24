@@ -40,6 +40,11 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 - Scan: zuerst normaler paralleler Scan; Windows-MFT-Direktzugriff erst in einer späteren Phase
 - Referenz-UI: `TreeUsage_UI.png` (im Claude-Projekt „Software TreeUsage"), Nachbau nur sinngemäß
 
+## UI-Bereiche (gemeinsame Begriffe)
+- Verbindliche Bezeichnungen mit Kürzeln und Bildern: `docs/ui-bereiche.md`. Der Benutzer benennt Änderungswünsche mit diesen Kürzeln; in Antworten dieselben Kürzel verwenden.
+- Kurzfassung: **A** Werkzeugleiste (A1 Pfadfeld, A2 Scan/Stop, A3 Größen-Schalter, A4 Refresh drives, A5 Options) · **B** Verzeichnisbaum (B1 Spaltenkopf, B2 Baumliste) · **C** Laufwerksliste · **S1** Laufwerks-Trenner, **S2** Haupttrenner · **D** Analysebereich (D1 Tab-Leiste; D2 Chart-Tab mit D2a Ansichts-Umschalter, D2b Export/Up, D2c Treemap-Färbung, D2d Diagrammfläche, D2e Hover-Zeile, D2f Legende; D3 Details mit D3a Kennzahlen, D3b Tabelle; D4 Extensions; D5 Age of Files; D6 Top Files) · **E** Statusleiste · **O** Optionsdialog (O1–O3) · **L** Lösch-Bestätigung.
+- Neue oder umgebaute Bereiche: `x:Name` vergeben, `docs/ui-bereiche.md` und die Bilder in `docs/images/` mitpflegen.
+
 ## Themes und Einstellungen
 - Vier Farbthemes: Graphite & Emerald, Midnight & Azure, Nordic Light (einziges helles), Charcoal & Copper.
 - Default ist `AppTheme.System`: folgt dem Dark Mode des Betriebssystems (dunkel → Graphite & Emerald, hell → Nordic Light) und reagiert auf Änderungen zur Laufzeit. Erkennung über Avalonias `PlatformSettings` (Linux: Freedesktop-Portal `color-scheme`).
