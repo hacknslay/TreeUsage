@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TreeUsage.App.Diagnostics;
 using TreeUsage.App.Navigation;
 using TreeUsage.App.Settings;
 using TreeUsage.App.ViewModels.Tabs;
@@ -244,6 +245,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException or InvalidOperationException)
         {
+            FileLog.Current.Warning("The scan could not be saved to the history.", ex);
             StatusText += $"  -  not saved to the history: {ex.Message}";
         }
     }
@@ -419,6 +421,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         var result = await Task.Run(() => _deletion.Trash.MoveToTrash(request.Path));
         if (!result.Success)
         {
+            FileLog.Current.Warning($"Moving '{request.Path}' to the trash failed: {result.Error}");
             StatusText = $"Could not move \"{request.Name}\" to the trash: {result.Error}";
             return;
         }
@@ -540,6 +543,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
+            FileLog.Current.Warning($"Scan of '{path}' failed.", ex);
             StatusText = $"Scan failed: {ex.Message}";
         }
         finally

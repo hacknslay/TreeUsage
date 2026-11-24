@@ -61,6 +61,7 @@ Die Spalte „Im Code“ nennt den `x:Name` in `src/TreeUsage.App/Views/MainWind
 | O3 | Scan | Parallelität, ausgeschlossene Ordner | `ParallelismBox`, `ExcludedPathBox`, `ExcludedList` |
 | O4 | History | Jeden Scan speichern, Anzahl Scans pro Pfad, Ort der Datenbank | `SaveEveryScanBox`, `HistoryKeepBox` |
 | **L** | Lösch-Bestätigung | „Move to trash?“ | `Views/ConfirmDeleteWindow.axaml` |
+| **F** | Fehlerdialog | „Something went wrong“ bei unerwarteten Fehlern: Meldung, Pfad der Log-Datei, Continue/Quit | `Views/ErrorWindow.axaml` (`ErrorMessageText`, `LogPathText`, `ContinueButton`, `QuitButton`) |
 
 ## Begriffe innerhalb der Bereiche
 
