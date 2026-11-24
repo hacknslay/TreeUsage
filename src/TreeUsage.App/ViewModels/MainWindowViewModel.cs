@@ -10,6 +10,7 @@ using TreeUsage.Data.History;
 using TreeUsage.Core.Drives;
 using TreeUsage.Core.Formatting;
 using TreeUsage.Core.Model;
+using TreeUsage.Core.Paths;
 using TreeUsage.Core.Scanning;
 
 namespace TreeUsage.App.ViewModels;
@@ -517,7 +518,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanScan), IncludeCancelCommand = true)]
     private async Task ScanAsync(CancellationToken cancellationToken)
     {
-        var path = Path.Trim();
+        var path = PathNormalizer.NormalizeUserInput(Path, OperatingSystem.IsWindows());
         IsScanning = true;
         StatusText = $"Scanning {path} ...";
         var progress = new Progress<ScanProgress>(p => StatusText = ($"Scanning: {p.FilesScanned:N0} files, {p.FoldersScanned:N0} folders, " +

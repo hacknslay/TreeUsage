@@ -1,3 +1,5 @@
+using TreeUsage.Core.Paths;
+
 namespace TreeUsage.Core.Deletion;
 
 /// <summary>Paths that must never be moved to the trash.</summary>
@@ -66,15 +68,6 @@ public static class DeletionGuard
         normalized is "/" || (normalized.Length <= 3 && normalized.Length >= 2 && normalized[1] == ':')
         || (normalized.StartsWith(@"\\", StringComparison.Ordinal) && normalized.TrimEnd('\\').Count(c => c == '\\') <= 3);
 
-    private static string Normalize(string path)
-    {
-        var trimmed = path.TrimEnd('/', '\\');
-        if (trimmed.Length == 0)
-        {
-            return path.Length > 0 ? path[..1] : path;
-        }
-
-        // Keep "C:\" instead of "C:".
-        return trimmed.Length == 2 && trimmed[1] == ':' ? trimmed + path[2] : trimmed;
-    }
+    /// <summary>See <see cref="PathNormalizer.NormalizeForComparison"/>: "C:/Windows/." and "\\?\C:\Windows" are "C:\Windows".</summary>
+    private static string Normalize(string path) => PathNormalizer.NormalizeForComparison(path);
 }
