@@ -12,6 +12,8 @@
     <PackageVersion Include="Avalonia.Controls.DataGrid" Version="11.3.13" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+    <!-- History database: Microsoft.Data.Sqlite (MIT) with SQLitePCLRaw e_sqlite3 (Apache-2.0); SQLite itself is public domain -->
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="8.0.34" />
     <!-- File system abstraction (MIT) -->
     <PackageVersion Include="System.IO.Abstractions" Version="23.1.0" />
     <!-- Tests -->
