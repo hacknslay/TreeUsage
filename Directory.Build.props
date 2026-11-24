@@ -10,5 +10,8 @@
     <Authors>torsten</Authors>
     <Copyright>Copyright (c) 2026 torsten</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <!-- Single source of the release version; the packaging scripts read it from here. -->
+    <Version>0.9.0</Version>
+    <Product>TreeUsage</Product>
   </PropertyGroup>
 </Project>
