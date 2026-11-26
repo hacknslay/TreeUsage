@@ -82,7 +82,7 @@ MVP = M0 bis M5.
 ## Release und Pakete (M9)
 - Version nur in `Directory.Build.props` (`<Version>`); Skripte und Workflow lesen sie dort. Änderungen in `CHANGELOG.md` pflegen (Abschnitt je Version, daraus entstehen die Release-Notizen).
 - Alle Pakete self-contained (eigene .NET-Laufzeit), Ausgabe nach `artifacts/` (ignoriert).
-  - `.deb` amd64 + arm64: `packaging/linux/build-deb.sh` (dpkg-deb, nach `/opt/treeusage`, Link `/usr/bin/treeusage`, `treeusage.desktop`, hicolor-Icons). `DEB_MAINTAINER` setzt das Maintainer-Feld.
+  - `.deb` amd64 + arm64: `packaging/linux/build-deb.sh` (dpkg-deb, nach `/opt/treeusage`, Link `/usr/bin/treeusage`, `treeusage.desktop`, hicolor-Icons). Maintainer: Torsten Wöbke (überschreibbar mit `DEB_MAINTAINER`).
   - Windows x64: Inno Setup (`packaging/windows/treeusage.iss`, `build-windows.ps1`, nur unter Windows), Installation pro Benutzer ohne Adminrechte; die `AppId` nie ändern. Portables ZIP auch unter Linux: `packaging/windows/build-zip.sh`.
   - Icon: `packaging/icon/make-icons.py` (Pillow) erzeugt SVG/PNGs/ICO; die erzeugten Dateien liegen im Repo.
 - Workflow `.github/workflows/release.yml`: manuell oder für Tags `v<version>`, baut alle Pakete mit Installations-Smoke-Tests und legt beim Tag ein GitHub-Release an.
