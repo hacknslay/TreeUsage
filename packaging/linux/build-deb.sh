@@ -7,14 +7,14 @@
 # Output: artifacts/treeusage_<version>_<arch>.deb (version from Directory.Build.props).
 # Needs the .NET 8 SDK and dpkg-deb. Environment:
 #   OUT_DIR          output folder (default: <repo>/artifacts)
-#   DEB_MAINTAINER   Maintainer field (default: placeholder address)
+#   DEB_MAINTAINER   Maintainer field (default: Torsten Wöbke <18185942+hacknslay@users.noreply.github.com>)
 #   SOURCE_DATE_EPOCH  timestamp of the packaged files (default: time of the last commit)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT_DIR="${OUT_DIR:-$ROOT/artifacts}"
 VERSION="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$ROOT/Directory.Build.props" | head -n1)"
-MAINTAINER="${DEB_MAINTAINER:-TreeUsage maintainers <treeusage@users.noreply.github.com>}"
+MAINTAINER="${DEB_MAINTAINER:-Torsten Wöbke <18185942+hacknslay@users.noreply.github.com>}"
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null || date +%s)}"
 
 # Runtime libraries of a self-contained .NET 8 app plus Avalonia/X11 and SkiaSharp (fontconfig).
