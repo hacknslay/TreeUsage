@@ -46,6 +46,7 @@ public sealed class JsonSettingsStore : ISettingsStore
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
+            Diagnostics.FileLog.Current.Warning($"Settings could not be read from '{FilePath}', using defaults.", e);
             return new AppSettings();
         }
     }
@@ -65,6 +66,7 @@ public sealed class JsonSettingsStore : ISettingsStore
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // Settings are a convenience; failing to save must not break the app.
+            Diagnostics.FileLog.Current.Warning($"Settings could not be saved to '{FilePath}'.", e);
         }
     }
 }

@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TreeUsage.Core.Model;
 
@@ -13,7 +12,7 @@ public sealed partial class DirectoryTreeViewModel : ViewModelBase
     private DirectoryNode? _root;
 
     [ObservableProperty]
-    private ObservableCollection<TreeRowViewModel> _rows = [];
+    private RangeObservableCollection<TreeRowViewModel> _rows = [];
 
     [ObservableProperty]
     private TreeRowViewModel? _selectedRow;
@@ -59,10 +58,7 @@ public sealed partial class DirectoryTreeViewModel : ViewModelBase
         }
 
         row.IsExpanded = true;
-        foreach (var child in CreateChildRows(directory, row.Depth + 1))
-        {
-            Rows.Insert(++index, child);
-        }
+        Rows.InsertRange(index + 1, CreateChildRows(directory, row.Depth + 1));
     }
 
     public void Collapse(TreeRowViewModel row)
@@ -79,11 +75,13 @@ public sealed partial class DirectoryTreeViewModel : ViewModelBase
             return;
         }
 
-        var removeAt = index + 1;
-        while (removeAt < Rows.Count && Rows[removeAt].Depth > row.Depth)
+        var end = index + 1;
+        while (end < Rows.Count && Rows[end].Depth > row.Depth)
         {
-            Rows.RemoveAt(removeAt);
+            end++;
         }
+
+        Rows.RemoveRange(index + 1, end - index - 1);
     }
 
     /// <summary>Keyboard navigation: right expands or moves to the first child.</summary>
@@ -195,7 +193,7 @@ public sealed partial class DirectoryTreeViewModel : ViewModelBase
             AppendExpanded(rootRow, expanded, rows);
         }
 
-        Rows = new ObservableCollection<TreeRowViewModel>(rows);
+        Rows = new RangeObservableCollection<TreeRowViewModel>(rows);
         SelectedRow = rows.FirstOrDefault(r => ReferenceEquals(r.Node, select)) ?? rows.FirstOrDefault();
     }
 

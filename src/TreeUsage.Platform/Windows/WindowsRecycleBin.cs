@@ -17,10 +17,15 @@ public sealed partial class WindowsRecycleBin : ITrashService
 
     public TrashResult MoveToTrash(string path)
     {
-        var full = Path.GetFullPath(path);
+        var full = ShellPathLimits.ToShellPath(Path.GetFullPath(path));
         if (!File.Exists(full) && !Directory.Exists(full))
         {
             return TrashResult.Fail($"'{full}' does not exist.");
+        }
+
+        if (ShellPathLimits.Check(full) is { } tooLong)
+        {
+            return TrashResult.Fail(tooLong);
         }
 
         // pFrom must be double null terminated.

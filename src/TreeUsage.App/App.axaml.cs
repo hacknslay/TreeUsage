@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
+using Avalonia.Threading;
+using TreeUsage.App.Diagnostics;
 using TreeUsage.App.Theming;
 using TreeUsage.App.Views;
 
@@ -23,6 +25,8 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        CrashHandler.Current?.InstallDispatcherHandler(Dispatcher.UIThread);
+
         var services = new ServiceCollection();
         services.AddTreeUsageServices();
         var provider = services.BuildServiceProvider();

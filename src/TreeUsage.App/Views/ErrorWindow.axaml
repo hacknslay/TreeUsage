@@ -1,0 +1,25 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TreeUsage.App.Views.ErrorWindow"
+        Title="TreeUsage - Error"
+        Icon="/Assets/treeusage.ico"
+        Width="560" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource PanelAltBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontSize="{DynamicResource ControlFontSize}">
+  <StackPanel Margin="20" Spacing="14">
+    <TextBlock Text="Something went wrong" FontSize="{DynamicResource TitleFontSize}" FontWeight="SemiBold" />
+    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1"
+            CornerRadius="6" Padding="12,10">
+      <SelectableTextBlock x:Name="ErrorMessageText" TextWrapping="Wrap" FontSize="{DynamicResource SmallFontSize}" />
+    </Border>
+    <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource SmallFontSize}" Foreground="{DynamicResource TextSecondaryBrush}"
+               Text="TreeUsage can usually continue. If the problem persists, please report it and attach the log file:" />
+    <SelectableTextBlock x:Name="LogPathText" TextWrapping="Wrap" FontSize="{DynamicResource SmallFontSize}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button x:Name="QuitButton" Content="Quit" MinWidth="90" Click="OnQuitClick" />
+      <Button x:Name="ContinueButton" Classes="accent" Content="Continue" MinWidth="110" IsDefault="True" IsCancel="True" Click="OnContinueClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

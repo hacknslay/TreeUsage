@@ -33,7 +33,7 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 - History (M8): `TreeUsage.Data/History/SqliteHistoryRepository` (Microsoft.Data.Sqlite 8.0.34, MIT; SQLitePCLRaw Apache-2.0), Datei `~/.local/share/TreeUsage/history.db` (Windows `%LOCALAPPDATA%\TreeUsage`). Jeder Scan wird automatisch im Hintergrund gespeichert (abschaltbar, O4), nur Ordner ab 1 MiB (Pfade relativ zum Scan-Ordner mit `/`), pro Pfad die letzten N Scans (Standard 30). Schema-Version in `PRAGMA user_version`; neuere Schemas werden abgelehnt. Tests verwenden eine eigene Datenbank im Temp-Ordner, nie die echte.
 - Tabellen mit `Avalonia.Controls.DataGrid` (MIT, 11.3.13 – eigene Versionierung, letzte 11.x); Farben über `DataGrid…Brush`-Schlüssel in `ThemeResources`. Feste Spalten mit `MinWidth = Width`, sonst quetscht das DataGrid sie statt horizontal zu scrollen.
 - Dateien/Ordner löschen: nur in den Papierkorb, mit Bestätigungsdialog, Systempfade gesperrt
-  - Pfadprüfung über `DeletionGuard` (Core) mit `PlatformProtectedPaths`: Wurzeln, Scan-Wurzel, `/home`, Home-Ordner, Systembäume (`/usr`, `/etc`, `/var`, … bzw. `C:\Windows`, Program Files, ProgramData) gesperrt.
+  - Pfadprüfung über `DeletionGuard` (Core) mit `PlatformProtectedPaths`; Pfade werden vorher mit `Core/Paths/PathNormalizer` vereinheitlicht (`/` → `\`, `\\?\`-Präfix, `..`, Punkte/Leerzeichen am Segmentende unter Windows): Wurzeln, Scan-Wurzel, `/home`, Home-Ordner, Systembäume (`/usr`, `/etc`, `/var`, … bzw. `C:\Windows`, Program Files, ProgramData) gesperrt.
   - Linux: eigene Freedesktop-Trash-Umsetzung (`FreedesktopTrash`), nie über Dateisystemgrenzen kopieren. Windows: `SHFileOperationW` mit `FOF_ALLOWUNDO | FOF_WANTNUKEWARNING` (scheitert statt endgültig zu löschen).
   - Tests dürfen nie den echten Papierkorb des Benutzers verwenden (Fake-`ITrashEnvironment` bzw. eigener Trash im Temp-Ordner).
 - Navigation: Zurück/Vor/Hoch über `NavigationHistory` (Alt+←/→/↑). Export: sichtbares Diagramm als PNG (2x).
@@ -43,7 +43,7 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 
 ## UI-Bereiche (gemeinsame Begriffe)
 - Verbindliche Bezeichnungen mit Kürzeln und Bildern: `docs/ui-bereiche.md`. Der Benutzer benennt Änderungswünsche mit diesen Kürzeln; in Antworten dieselben Kürzel verwenden.
-- Kurzfassung: **A** Werkzeugleiste (A1 Pfadfeld, A2 Scan/Stop, A3 Größen-Schalter, A4 Refresh drives, A5 Options) · **B** Verzeichnisbaum (B1 Spaltenkopf, B2 Baumliste) · **C** Laufwerksliste · **S1** Laufwerks-Trenner, **S2** Haupttrenner · **D** Analysebereich (D1 Tab-Leiste; D2 Chart-Tab mit D2a Ansichts-Umschalter, D2b Export/Up, D2c Treemap-Färbung, D2d Diagrammfläche, D2e Hover-Zeile, D2f Legende; D3 Details mit D3a Kennzahlen, D3b Tabelle; D4 Extensions; D5 Age of Files; D6 Top Files; D7 History mit D7a Pfad, D7b Scan-Liste, D7c Vergleichsauswahl, D7d Änderungstabelle) · **E** Statusleiste · **O** Optionsdialog (O1–O4) · **L** Lösch-Bestätigung.
+- Kurzfassung: **A** Werkzeugleiste (A1 Pfadfeld, A2 Scan/Stop, A3 Größen-Schalter, A4 Refresh drives, A5 Options) · **B** Verzeichnisbaum (B1 Spaltenkopf, B2 Baumliste) · **C** Laufwerksliste · **S1** Laufwerks-Trenner, **S2** Haupttrenner · **D** Analysebereich (D1 Tab-Leiste; D2 Chart-Tab mit D2a Ansichts-Umschalter, D2b Export/Up, D2c Treemap-Färbung, D2d Diagrammfläche, D2e Hover-Zeile, D2f Legende; D3 Details mit D3a Kennzahlen, D3b Tabelle; D4 Extensions; D5 Age of Files; D6 Top Files; D7 History mit D7a Pfad, D7b Scan-Liste, D7c Vergleichsauswahl, D7d Änderungstabelle) · **E** Statusleiste · **O** Optionsdialog (O1–O4) · **L** Lösch-Bestätigung · **F** Fehlerdialog.
 - Neue oder umgebaute Bereiche: `x:Name` vergeben, `docs/ui-bereiche.md` und die Bilder in `docs/images/` mitpflegen.
 
 ## Themes und Einstellungen
@@ -74,10 +74,20 @@ Abhängigkeitsrichtung: App -> Charts/Data/Platform -> Core. Core hängt von nic
 - M6 Komfort: Zurück/Vor/Hoch, Export (PNG), Einstellungen (ausgeschlossene Ordner, Scan-Parallelität, Ansicht merken), Löschen (Papierkorb). Zoom wurde gestrichen.
 - M7 Tabs: Details, Extensions, Age of Files, Top Files (Users gestrichen)
 - M8 History mit SQLite (Scans speichern und vergleichen): automatisch gespeichert, Ordner ab 1 MiB, Vergleich im History-Tab D7
-- M9 Härtung, Windows-Installer, `.deb`, Doku
+- M9 Härtung, Windows-Installer, `.deb`, Doku: Fehler-Log + Fehlerdialog **F**, große Ordner im Baum (Sammel-Benachrichtigung), Windows-Pfade (`PathNormalizer`), Pakete (siehe „Release und Pakete“), Version 0.9.0
 - Später: Windows-MFT-Turbo-Modus
 
 MVP = M0 bis M5.
+
+## Release und Pakete (M9)
+- Version nur in `Directory.Build.props` (`<Version>`); Skripte und Workflow lesen sie dort. Änderungen in `CHANGELOG.md` pflegen (Abschnitt je Version, daraus entstehen die Release-Notizen).
+- Alle Pakete self-contained (eigene .NET-Laufzeit), Ausgabe nach `artifacts/` (ignoriert).
+  - `.deb` amd64 + arm64: `packaging/linux/build-deb.sh` (dpkg-deb, nach `/opt/treeusage`, Link `/usr/bin/treeusage`, `treeusage.desktop`, hicolor-Icons). `DEB_MAINTAINER` setzt das Maintainer-Feld.
+  - Windows x64: Inno Setup (`packaging/windows/treeusage.iss`, `build-windows.ps1`, nur unter Windows), Installation pro Benutzer ohne Adminrechte; die `AppId` nie ändern. Portables ZIP auch unter Linux: `packaging/windows/build-zip.sh`.
+  - Icon: `packaging/icon/make-icons.py` (Pillow) erzeugt SVG/PNGs/ICO; die erzeugten Dateien liegen im Repo.
+- Workflow `.github/workflows/release.yml`: manuell oder für Tags `v<version>`, baut alle Pakete mit Installations-Smoke-Tests und legt beim Tag ein GitHub-Release an.
+- Fehler-Log: `Diagnostics/FileLog` (`~/.local/share/TreeUsage/logs/treeusage.log` bzw. `%LOCALAPPDATA%\TreeUsage\logs`), erst `Program.Main` schaltet es ein (Tests schreiben nie ins echte Log). `CrashHandler` fängt ungefangene Ausnahmen (UI-Thread: Fehlerdialog **F**, App läuft weiter). Gefangene Fehler, die der Benutzer sieht, zusätzlich mit `FileLog.Current.Warning` protokollieren.
+- Windows-Code ist bisher nur kompiliert, nicht ausgeführt: Erst mit GitHub-Remote laufen CI und Release-Workflow auf Windows.
 
 ## Arbeitsweise
 - Vor größeren Änderungen kurz den Ansatz nennen, bei echten Alternativen nachfragen.

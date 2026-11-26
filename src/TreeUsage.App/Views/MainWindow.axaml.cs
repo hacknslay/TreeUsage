@@ -195,6 +195,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
+            Diagnostics.FileLog.Current.Warning("Chart export failed.", ex);
             vm.StatusText = $"Export failed: {ex.Message}";
         }
     }

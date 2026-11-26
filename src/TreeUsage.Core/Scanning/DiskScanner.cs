@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO.Abstractions;
 using System.Threading.Channels;
 using TreeUsage.Core.Model;
+using TreeUsage.Core.Paths;
 
 namespace TreeUsage.Core.Scanning;
 
@@ -32,7 +33,8 @@ public sealed class DiskScanner : IDiskScanner
         options ??= new ScanOptions();
         cancellationToken.ThrowIfCancellationRequested();
 
-        var fullRoot = _fileSystem.Path.GetFullPath(rootPath);
+        // On Windows "C:" alone would mean the current directory of drive C.
+        var fullRoot = _fileSystem.Path.GetFullPath(PathNormalizer.NormalizeUserInput(rootPath, OperatingSystem.IsWindows()));
         if (!_fileSystem.Directory.Exists(fullRoot))
         {
             throw new DirectoryNotFoundException($"Directory not found: {fullRoot}");
@@ -273,7 +275,10 @@ public sealed class DiskScanner : IDiskScanner
     {
         public ScanState(ScanOptions options, StringComparer comparer)
         {
-            ExcludedPaths = new HashSet<string>(options.ExcludedPaths.Select(TrimSeparators), comparer);
+            // Excluded paths come from the settings and may use "/" on Windows; FullName always uses a backslash.
+            ExcludedPaths = new HashSet<string>(
+                options.ExcludedPaths.Select(p => TrimSeparators(PathNormalizer.NormalizeUserInput(p, OperatingSystem.IsWindows()))),
+                comparer);
         }
 
         public Stopwatch Stopwatch { get; } = Stopwatch.StartNew();

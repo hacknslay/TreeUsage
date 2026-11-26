@@ -6,6 +6,7 @@
         x:Class="TreeUsage.App.Views.OptionsWindow"
         x:DataType="vm:OptionsViewModel"
         Title="Options"
+        Icon="/Assets/treeusage.ico"
         Width="500" SizeToContent="Height" MaxHeight="820" CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource PanelAltBrush}"

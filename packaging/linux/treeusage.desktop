@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=TreeUsage
+GenericName=Disk Usage Analyzer
+Comment=Show which folders and files use your disk space
+Exec=treeusage
+Icon=treeusage
+Terminal=false
+Categories=System;Filesystem;
+Keywords=disk;usage;space;size;treemap;folder;
+StartupWMClass=treeusage

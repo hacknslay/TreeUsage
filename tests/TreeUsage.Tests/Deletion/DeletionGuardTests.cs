@@ -61,4 +61,29 @@ public class DeletionGuardTests
     [InlineData(@"\\server\share\folder")]
     public void Windows_user_data_may_be_deleted(string path) =>
         DeletionGuard.Check(path, null, Windows).Should().BeNull();
+
+    [Theory]
+    [InlineData(@"C:/Windows/System32", "Windows")]
+    [InlineData(@"C:\Windows.\System32", "Windows")]
+    [InlineData(@"C:\Windows . ", "Windows")]
+    [InlineData(@"C:\Users\alice\Downloads\..\..\..\Windows\notepad.exe", "Windows")]
+    [InlineData(@"\\?\C:\Windows\System32", "Windows")]
+    [InlineData(@"\\?\C:\Users\alice", "protected")]
+    [InlineData(@"\\?\C:\", "roots")]
+    [InlineData(@"c:", "absolute")]
+    [InlineData(@"\\?\UNC\server\share", "roots")]
+    public void Windows_path_tricks_do_not_bypass_the_protection(string path, string reasonPart) =>
+        DeletionGuard.Check(path, null, Windows).Should().Contain(reasonPart);
+
+    [Theory]
+    [InlineData("//usr/bin", "/usr")]
+    [InlineData("/home/alice/../../etc/passwd", "/etc")]
+    [InlineData("/home/alice/Downloads/..", "protected")]
+    [InlineData("/./usr", "/usr")]
+    public void Unix_path_tricks_do_not_bypass_the_protection(string path, string reasonPart) =>
+        DeletionGuard.Check(path, null, Linux).Should().Contain(reasonPart);
+
+    [Fact]
+    public void The_scan_root_is_compared_after_normalization() =>
+        DeletionGuard.Check(@"C:/Data/", @"c:\data", Windows).Should().Contain("scanned folder");
 }
