@@ -12,7 +12,8 @@ First release.
 - Pie, bar and treemap charts with drilldown, treemap coloring by folder or file type
 - Back / forward / up navigation, chart export as PNG
 - Options: theme, text size, chart settings, scan parallelism, excluded folders, history
-- Move to trash with confirmation and protection of system folders
+- Move to trash with confirmation and protection of system folders; on Windows, items that do not fit
+  into the recycle bin are refused instead of being deleted permanently
 - Tabs: Details, Extensions, Age of Files, Top Files, History (scans saved in SQLite and compared)
 - Error log file and an error dialog for unexpected errors instead of a crash
 - Large folders (hundreds of thousands of entries) expand without freezing the tree

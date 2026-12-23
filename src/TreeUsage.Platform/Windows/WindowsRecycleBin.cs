@@ -5,13 +5,17 @@ using TreeUsage.Core.Deletion;
 namespace TreeUsage.Platform.Windows;
 
 /// <summary>
-/// Moves items to the Windows recycle bin via IFileOperation. Before anything is deleted the shell reports
-/// whether the item will be recycled; if not (too large, network drive, recycle bin turned off) the operation
-/// is aborted. No dialogs are shown: the older SHFileOperation could offer to delete such items permanently.
+/// Moves items to the Windows recycle bin via IFileOperation. Items that do not fit are refused beforehand
+/// (<see cref="RecycleBinCapacity"/>). In addition the shell reports before deleting whether the item will be
+/// recycled; if not, the operation is aborted. Success is only reported if the item arrived in the recycle bin.
+/// No dialogs are shown: the older SHFileOperation could offer to delete such items permanently.
 /// </summary>
+/// <param name="limitOf">Recycle bin limit for a path; null reads the Windows settings.</param>
 [SupportedOSPlatform("windows")]
-public sealed class WindowsRecycleBin : ITrashService
+public sealed class WindowsRecycleBin(Func<string, RecycleBinLimit?>? limitOf = null) : ITrashService
 {
+    private readonly Func<string, RecycleBinLimit?> _limitOf = limitOf ?? RecycleBinCapacity.Read;
+
     public TrashResult MoveToTrash(string path)
     {
         var full = ShellPathLimits.ToShellPath(Path.GetFullPath(path));
@@ -23,6 +27,18 @@ public sealed class WindowsRecycleBin : ITrashService
         if (ShellPathLimits.Check(full) is { } tooLong)
         {
             return TrashResult.Fail(tooLong);
+        }
+
+        try
+        {
+            if (RecycleBinCapacity.Check(RecycleBinCapacity.Measure(full), _limitOf(full)) is { } refused)
+            {
+                return TrashResult.Fail(refused);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return TrashResult.Fail($"The size of the item could not be checked: {ex.Message} Nothing was deleted.");
         }
 
         // The shell needs a single-threaded apartment; callers use thread pool threads.
@@ -62,9 +78,14 @@ public sealed class WindowsRecycleBin : ITrashService
                 }
 
                 operation.GetAnyOperationsAborted(out var aborted);
-                return aborted || Exists(path)
-                    ? TrashResult.Fail("The item could not be moved to the recycle bin.")
-                    : TrashResult.Ok(sink.RecycledPath);
+                if (aborted || Exists(path))
+                {
+                    return TrashResult.Fail("The item could not be moved to the recycle bin.");
+                }
+
+                return sink.RecycledPath is { } recycled && Exists(recycled)
+                    ? TrashResult.Ok(recycled)
+                    : TrashResult.Fail("Windows removed the item, but it did not arrive in the recycle bin. It was probably deleted permanently.");
             }
             finally
             {

@@ -25,6 +25,40 @@ public class WindowsRecycleBinTests
         File.Delete(result.TrashedAs!);
     }
 
+    /// <summary>The shell would delete such a file permanently and report success.</summary>
+    [Fact]
+    public void File_above_the_limit_is_refused_and_kept()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var file = Path.Combine(Path.GetTempPath(), "treeusage-large-" + Guid.NewGuid().ToString("N") + ".txt");
+        File.WriteAllText(file, "0123456789");
+        try
+        {
+            var result = new WindowsRecycleBin(_ => new RecycleBinLimit(10)).MoveToTrash(file);
+
+            result.Success.Should().BeFalse();
+            result.Error.Should().Contain("too large");
+            File.Exists(file).Should().BeTrue();
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public void Limit_of_the_temp_drive_can_be_read()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            RecycleBinCapacity.Read(Path.GetTempPath()).Should().NotBeNull();
+        }
+    }
+
     /// <summary>
     /// Files on network shares have no recycle bin. The local administrative share stands in for a network
     /// drive; without administrator rights it is not accessible and the test does nothing.
