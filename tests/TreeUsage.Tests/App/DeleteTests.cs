@@ -220,6 +220,7 @@ public class DeleteTests
 
         window.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, null);
         Dispatcher.UIThread.RunJobs();
+        await (vm.DeleteCommand.ExecutionTask ?? Task.CompletedTask); // the trash runs on a background thread
 
         trash.Trashed.Should().Equal(TestTrees.P("small"));
         window.FindControl<MenuItem>("TrashMenuItem").Should().NotBeNull();

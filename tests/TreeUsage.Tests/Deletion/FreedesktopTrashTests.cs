@@ -40,7 +40,7 @@ public class FreedesktopTrashTests
         return (fs, env, new FreedesktopTrash(fs, env));
     }
 
-    [Fact]
+    [LinuxFact]
     public void File_on_home_file_system_goes_to_home_trash_with_info()
     {
         var (fs, _, trash) = Create();
@@ -56,7 +56,7 @@ public class FreedesktopTrashTests
         result.TrashedAs.Should().Be("/home/alice/.local/share/Trash/files/my file ä.iso");
     }
 
-    [Fact]
+    [LinuxFact]
     public void Name_collisions_get_a_numeric_suffix()
     {
         var (fs, _, trash) = Create();
@@ -74,7 +74,7 @@ public class FreedesktopTrashTests
         fs.File.ReadAllText("/home/alice/.local/share/Trash/info/report.pdf.3.trashinfo").Should().Contain("Path=/home/alice/c/report.pdf");
     }
 
-    [Fact]
+    [LinuxFact]
     public void Directories_are_moved_with_their_contents()
     {
         var (fs, _, trash) = Create();
@@ -87,7 +87,7 @@ public class FreedesktopTrashTests
         fs.File.Exists("/home/alice/.local/share/Trash/info/project.trashinfo").Should().BeTrue();
     }
 
-    [Fact]
+    [LinuxFact]
     public void Other_file_system_uses_private_topdir_trash_with_relative_path()
     {
         var (fs, env, trash) = Create();
@@ -102,7 +102,7 @@ public class FreedesktopTrashTests
         fs.Directory.Exists("/home/alice/.local/share/Trash").Should().BeFalse("nothing is copied to the home trash");
     }
 
-    [Fact]
+    [LinuxFact]
     public void Sticky_shared_trash_is_used_when_present()
     {
         var (fs, env, trash) = Create();
@@ -115,7 +115,7 @@ public class FreedesktopTrashTests
         fs.File.Exists("/mnt/nas/.Trash/1000/files/a.txt").Should().BeTrue();
     }
 
-    [Fact]
+    [LinuxFact]
     public void Shared_trash_without_sticky_bit_is_ignored()
     {
         var (fs, _, trash) = Create();
@@ -147,12 +147,12 @@ public class FreedesktopTrashTests
     public void Paths_are_percent_encoded(string path, string expected) =>
         FreedesktopTrash.EncodePath(path).Should().Be(expected);
 
-    [Fact]
+    [LinuxFact]
     public void Real_file_system_move_on_linux()
     {
         if (!OperatingSystem.IsLinux())
         {
-            return;
+            return; // never reached; tells the platform analyzer that the code below runs on Linux only
         }
 
         var root = Path.Combine(Path.GetTempPath(), "treeusage-trash-" + Guid.NewGuid().ToString("N"));
