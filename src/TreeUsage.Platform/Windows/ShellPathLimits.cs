@@ -1,7 +1,7 @@
 namespace TreeUsage.Platform.Windows;
 
 /// <summary>
-/// Limits of the Windows shell recycle bin API (SHFileOperationW), kept apart from the P/Invoke code so
+/// Limits of the Windows shell recycle bin API, kept apart from the interop code so
 /// they can be tested on every OS. The shell neither understands the "\\?\" prefix nor paths of
 /// MAX_PATH (260) characters or more, even when long paths are enabled.
 /// </summary>
