@@ -20,5 +20,8 @@ public class WindowsRecycleBinTests
 
         result.Success.Should().BeTrue(result.Error);
         File.Exists(file).Should().BeFalse();
+        result.TrashedAs.Should().Contain("$Recycle.Bin", "the file must be recycled, not deleted permanently");
+        File.ReadAllText(result.TrashedAs!).Should().Be("x");
+        File.Delete(result.TrashedAs!);
     }
 }

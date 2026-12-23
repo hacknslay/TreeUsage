@@ -4,21 +4,18 @@ using TreeUsage.Core.Deletion;
 
 namespace TreeUsage.Platform.Windows;
 
-/// <summary>Moves items to the Windows recycle bin via SHFileOperationW with FOF_ALLOWUNDO (restorable).</summary>
+/// <summary>
+/// Moves items to the Windows recycle bin via IFileOperation. Before anything is deleted the shell reports
+/// whether the item will be recycled; if not (too large, network drive, recycle bin turned off) the operation
+/// is aborted. No dialogs are shown: the older SHFileOperation could offer to delete such items permanently.
+/// </summary>
 [SupportedOSPlatform("windows")]
-public sealed partial class WindowsRecycleBin : ITrashService
+public sealed class WindowsRecycleBin : ITrashService
 {
-    private const uint FoDelete = 0x0003;
-    private const ushort FofSilent = 0x0004;
-    private const ushort FofNoConfirmation = 0x0010;
-    private const ushort FofAllowUndo = 0x0040;
-    private const ushort FofNoErrorUi = 0x0400;
-    private const ushort FofWantNukeWarning = 0x4000;
-
     public TrashResult MoveToTrash(string path)
     {
         var full = ShellPathLimits.ToShellPath(Path.GetFullPath(path));
-        if (!File.Exists(full) && !Directory.Exists(full))
+        if (!Exists(full))
         {
             return TrashResult.Fail($"'{full}' does not exist.");
         }
@@ -28,53 +25,116 @@ public sealed partial class WindowsRecycleBin : ITrashService
             return TrashResult.Fail(tooLong);
         }
 
-        // pFrom must be double null terminated.
-        var from = Marshal.StringToHGlobalUni(full + '\0');
+        // The shell needs a single-threaded apartment; callers use thread pool threads.
+        TrashResult? result = null;
+        var thread = new Thread(() => result = Recycle(full)) { IsBackground = true, Name = "Recycle bin" };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        return result ?? TrashResult.Fail("The item could not be moved to the recycle bin.");
+    }
+
+    private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
+
+    private static TrashResult Recycle(string path)
+    {
         try
         {
-            var op = new ShFileOpStruct
+            var operation = (IFileOperation)Activator.CreateInstance(Type.GetTypeFromCLSID(ShellInterop.FileOperationClass, throwOnError: true)!)!;
+            try
             {
-                Func = FoDelete,
-                From = from,
-                // FOF_WANTNUKEWARNING: if the item cannot go to the recycle bin (e.g. too large, network drive),
-                // the operation fails instead of deleting permanently because FOF_NOCONFIRMATION suppresses the prompt.
-                Flags = FofAllowUndo | FofNoConfirmation | FofSilent | FofNoErrorUi | FofWantNukeWarning,
-            };
-            var result = SHFileOperationW(ref op);
-            if (result != 0)
-            {
-                return TrashResult.Fail($"The item could not be moved to the recycle bin (error 0x{result:X}).");
-            }
+                var sink = new RecycleOnlySink();
+                operation.SetOperationFlags(ShellInterop.RecycleFlags);
+                ShellInterop.SHCreateItemFromParsingName(path, IntPtr.Zero, typeof(IShellItem).GUID, out var item);
+                operation.DeleteItem(item, sink);
+                var result = operation.PerformOperations();
 
-            if (op.AnyOperationsAborted != 0)
-            {
-                return TrashResult.Fail("Moving to the recycle bin was cancelled.");
-            }
+                if (sink.Refused)
+                {
+                    return TrashResult.Fail(
+                        "Windows cannot move this item to the recycle bin (for example because it is too large or on a network drive). Nothing was deleted.");
+                }
 
-            return File.Exists(full) || Directory.Exists(full)
-                ? TrashResult.Fail("The item could not be moved to the recycle bin.")
-                : TrashResult.Ok();
+                var error = result < 0 ? result : sink.DeleteResult;
+                if (error < 0)
+                {
+                    return TrashResult.Fail($"The item could not be moved to the recycle bin (error 0x{error:X8}).");
+                }
+
+                operation.GetAnyOperationsAborted(out var aborted);
+                return aborted || Exists(path)
+                    ? TrashResult.Fail("The item could not be moved to the recycle bin.")
+                    : TrashResult.Ok(sink.RecycledPath);
+            }
+            finally
+            {
+                Marshal.FinalReleaseComObject(operation);
+            }
         }
-        finally
+        catch (Exception ex) when (ex is COMException or IOException or UnauthorizedAccessException or InvalidCastException)
         {
-            Marshal.FreeHGlobal(from);
+            return TrashResult.Fail($"The item could not be moved to the recycle bin: {ex.Message}");
         }
     }
 
-    [LibraryImport("shell32.dll")]
-    private static partial int SHFileOperationW(ref ShFileOpStruct fileOp);
-
-    /// <summary>SHFILEOPSTRUCTW with natural alignment (64-bit layout; 32-bit Windows is not a target).</summary>
-    [StructLayout(LayoutKind.Sequential)]
-    private struct ShFileOpStruct
+    /// <summary>Aborts the deletion of items that would not end up in the recycle bin.</summary>
+    private sealed class RecycleOnlySink : IFileOperationProgressSink
     {
-        public IntPtr Hwnd;
-        public uint Func;
-        public IntPtr From;
-        public IntPtr To;
-        public ushort Flags;
-        public int AnyOperationsAborted; // BOOL
-        public IntPtr NameMappings;
-        public IntPtr ProgressTitle;
+        public bool Refused { get; private set; }
+
+        public int DeleteResult { get; private set; }
+
+        public string? RecycledPath { get; private set; }
+
+        public int PreDeleteItem(uint flags, IShellItem item)
+        {
+            if ((flags & ShellInterop.TsfDeleteRecycleIfPossible) != 0)
+            {
+                return ShellInterop.Ok;
+            }
+
+            Refused = true;
+            return ShellInterop.Abort;
+        }
+
+        public int PostDeleteItem(uint flags, IShellItem item, int result, IShellItem? newlyCreated)
+        {
+            DeleteResult = result;
+            if (newlyCreated is not null && newlyCreated.GetDisplayName(ShellInterop.SigdnFileSysPath, out var name) >= 0)
+            {
+                RecycledPath = Marshal.PtrToStringUni(name);
+                Marshal.FreeCoTaskMem(name);
+            }
+
+            return ShellInterop.Ok;
+        }
+
+        public int StartOperations() => ShellInterop.Ok;
+
+        public int FinishOperations(int result) => ShellInterop.Ok;
+
+        public int PreRenameItem(uint flags, IShellItem item, string? newName) => ShellInterop.Ok;
+
+        public int PostRenameItem(uint flags, IShellItem item, string? newName, int result, IShellItem? newlyCreated) => ShellInterop.Ok;
+
+        public int PreMoveItem(uint flags, IShellItem item, IShellItem? destination, string? newName) => ShellInterop.Ok;
+
+        public int PostMoveItem(uint flags, IShellItem item, IShellItem? destination, string? newName, int result, IShellItem? newlyCreated) => ShellInterop.Ok;
+
+        public int PreCopyItem(uint flags, IShellItem item, IShellItem? destination, string? newName) => ShellInterop.Ok;
+
+        public int PostCopyItem(uint flags, IShellItem item, IShellItem? destination, string? newName, int result, IShellItem? newlyCreated) => ShellInterop.Ok;
+
+        public int PreNewItem(uint flags, IShellItem? destination, string? newName) => ShellInterop.Ok;
+
+        public int PostNewItem(uint flags, IShellItem? destination, string? newName, string? templateName, uint attributes, int result, IShellItem? newItem) => ShellInterop.Ok;
+
+        public int UpdateProgress(uint total, uint soFar) => ShellInterop.Ok;
+
+        public int ResetTimer() => ShellInterop.Ok;
+
+        public int PauseTimer() => ShellInterop.Ok;
+
+        public int ResumeTimer() => ShellInterop.Ok;
     }
 }
