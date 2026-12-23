@@ -41,10 +41,13 @@ jobs:
       - name: Smoke test (install amd64 package)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq desktop-file-utils ./artifacts/treeusage_*_amd64.deb
+          sudo apt-get install -y -qq desktop-file-utils xvfb ./artifacts/treeusage_*_amd64.deb
           test -x /opt/treeusage/TreeUsage.App
           test -L /usr/bin/treeusage
           desktop-file-validate /usr/share/applications/treeusage.desktop
+          # The app must still be running when timeout stops it (exit code 124).
+          code=0; xvfb-run -a timeout 10 treeusage || code=$?
+          test "$code" -eq 124 || { echo "treeusage exited with code $code"; exit 1; }
           sudo apt-get remove -y -qq treeusage
           test ! -e /opt/treeusage/TreeUsage.App
 
