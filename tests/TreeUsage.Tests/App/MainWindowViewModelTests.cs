@@ -65,6 +65,29 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
+    public async Task Scan_and_refresh_update_the_free_space_of_drive_list_and_pie()
+    {
+        DriveModel Drive(long free) => new("Data", TestTrees.Root, "ext4", DriveKind.Fixed, 1_000_000, free);
+        var provider = new TestTrees.FakeDriveProvider(Drive(900_000));
+        var vm = new MainWindowViewModel(
+            new DiskScanner(TestTrees.CreateFileSystem(), new TestTrees.BlockSizeProvider(4096)), provider, new ScanOptions());
+        vm.SelectedDrive = vm.Drives[0];
+
+        provider.Current = [Drive(500_000)];
+        await vm.ScanCommand.ExecuteAsync(null);
+
+        vm.Drives[0].Model.FreeSpace.Should().Be(500_000);
+        vm.Pie.Slices[^1].Slice.Value.Should().Be(500_000);
+        vm.SelectedDrive.Should().BeSameAs(vm.Drives[0], "the selection stays");
+
+        provider.Current = [Drive(400_000)];
+        vm.RefreshDrivesCommand.Execute(null);
+
+        vm.Drives[0].Model.FreeSpace.Should().Be(400_000);
+        vm.Pie.Slices[^1].Slice.Value.Should().Be(400_000);
+    }
+
+    [Fact]
     public void Drives_are_listed_and_selecting_one_sets_path()
     {
         var drive = new DriveModel("Data", TestTrees.Root, "ext4", DriveKind.Fixed, 1000, 250);

@@ -506,8 +506,32 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private void RefreshDrives()
     {
+        ApplyDrives(_driveProvider.GetDrives());
+
+        // The charts show the free space of the drive.
+        if (ChartDirectory is { } directory)
+        {
+            var freeSpace = FreeSpaceOf(directory);
+            Pie.Show(directory, Tree.Metric, freeSpace);
+            Bar.Show(directory, Tree.Metric, freeSpace);
+        }
+    }
+
+    private void ApplyDrives(IEnumerable<DriveModel> drives)
+    {
+        var sorted = drives.OrderBy(d => d.RootPath, StringComparer.OrdinalIgnoreCase).ToList();
+        if (sorted.Select(d => d.RootPath).SequenceEqual(Drives.Select(d => d.RootPath)))
+        {
+            for (var i = 0; i < sorted.Count; i++)
+            {
+                Drives[i].Update(sorted[i]);
+            }
+
+            return;
+        }
+
         Drives.Clear();
-        foreach (var drive in _driveProvider.GetDrives().OrderBy(d => d.RootPath, StringComparer.OrdinalIgnoreCase))
+        foreach (var drive in sorted)
         {
             Drives.Add(new DriveViewModel(drive));
         }
@@ -527,6 +551,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         try
         {
             var result = await _scanner.ScanAsync(path, EffectiveScanOptions, progress, cancellationToken);
+
+            // Free space may have changed since the drives were read; the charts need it with the new tree.
+            ApplyDrives(await Task.Run(_driveProvider.GetDrives));
             LastResult = result;
             _navigation.Clear();
             Tree.Load(result.Root);
