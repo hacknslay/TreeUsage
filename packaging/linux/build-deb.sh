@@ -18,8 +18,8 @@ MAINTAINER="${DEB_MAINTAINER:-Torsten Wöbke <18185942+hacknslay@users.noreply.g
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null || date +%s)}"
 
 # Runtime libraries of a self-contained .NET 8 app plus Avalonia/X11 and SkiaSharp (fontconfig).
-# ICU has a versioned package name per release (Debian 11-13, Ubuntu 20.04-24.04).
-DEPENDS="libc6, libgcc-s1, libstdc++6, zlib1g, libicu76 | libicu74 | libicu72 | libicu70 | libicu67 | libicu66, libfontconfig1, libx11-6, libice6, libsm6"
+# ICU has a versioned package name per release (Debian 11-14, Ubuntu 20.04-26.04).
+DEPENDS="libc6, libgcc-s1, libstdc++6, zlib1g, libicu78 | libicu76 | libicu74 | libicu72 | libicu70 | libicu67 | libicu66, libfontconfig1, libx11-6, libice6, libsm6"
 
 if [[ -z "$VERSION" ]]; then
   echo "error: <Version> not found in Directory.Build.props" >&2

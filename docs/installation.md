@@ -6,7 +6,7 @@ installed. Download the package for your system from the release page (or build 
 
 | System | Package |
 |---|---|
-| Debian 11–13, Ubuntu 20.04–24.04 and derivatives, 64-bit PC | `treeusage_<version>_amd64.deb` |
+| Debian 11–13, Ubuntu 20.04–26.04 and derivatives, 64-bit PC | `treeusage_<version>_amd64.deb` |
 | The same on 64-bit ARM (e.g. Raspberry Pi 4/5 with a 64-bit OS) | `treeusage_<version>_arm64.deb` |
 | Windows 10/11, 64-bit | `TreeUsage-<version>-win-x64-setup.exe` or `TreeUsage-<version>-win-x64.zip` |
 
