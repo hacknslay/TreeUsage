@@ -38,15 +38,14 @@ internal sealed class TempDirectory : IDisposable
 
     public void Dispose()
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            MakeAccessible();
+        }
+
         try
         {
-            foreach (var dir in Directory.EnumerateDirectories(Path, "*", SearchOption.AllDirectories))
-            {
-                if (!OperatingSystem.IsWindows())
-                {
-                    File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-                }
-            }
+            Directory.Delete(Path, recursive: true);
         }
         catch (IOException)
         {
@@ -54,10 +53,24 @@ internal sealed class TempDirectory : IDisposable
         catch (UnauthorizedAccessException)
         {
         }
+    }
 
+    /// <summary>Restores permissions removed by a test; links are skipped because they may form a loop.</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    private void MakeAccessible()
+    {
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = false,
+            AttributesToSkip = FileAttributes.ReparsePoint,
+        };
         try
         {
-            Directory.Delete(Path, recursive: true);
+            foreach (var dir in Directory.EnumerateDirectories(Path, "*", options))
+            {
+                File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
         }
         catch (IOException)
         {

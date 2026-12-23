@@ -212,15 +212,23 @@ public sealed class SqliteHistoryRepository : IHistoryRepository
         }
 
         var connection = new SqliteConnection(_connectionString);
-        connection.Open();
-        using (var pragma = connection.CreateCommand())
+        try
         {
-            pragma.CommandText = "PRAGMA foreign_keys = ON;";
-            pragma.ExecuteNonQuery();
-        }
+            connection.Open();
+            using (var pragma = connection.CreateCommand())
+            {
+                pragma.CommandText = "PRAGMA foreign_keys = ON;";
+                pragma.ExecuteNonQuery();
+            }
 
-        EnsureSchema(connection);
-        return connection;
+            EnsureSchema(connection);
+            return connection;
+        }
+        catch
+        {
+            connection.Dispose(); // otherwise the file stays locked on Windows, e.g. after refusing a newer schema
+            throw;
+        }
     }
 
     private void EnsureSchema(SqliteConnection connection)

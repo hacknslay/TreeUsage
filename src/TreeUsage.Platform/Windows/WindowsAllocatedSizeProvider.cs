@@ -117,7 +117,8 @@ public sealed partial class WindowsAllocatedSizeProvider : IAllocatedSizeProvide
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetFileInformationByHandle(SafeFileHandle file, out ByHandleFileInformation info);
 
-    [StructLayout(LayoutKind.Sequential)]
+    /// <summary>BY_HANDLE_FILE_INFORMATION; Pack = 4 because FILETIME consists of two 32-bit values.</summary>
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
     private struct ByHandleFileInformation
     {
         public uint FileAttributes;
