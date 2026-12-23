@@ -54,6 +54,26 @@ public class RealFileSystemScanTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Only_files_with_several_links_have_a_hardlink_identity()
+    {
+        using var temp = new TempDirectory();
+        var single = temp.WriteFile("single.bin", 10);
+        var target = temp.WriteFile("data.bin", 10);
+        var link = temp.Combine("link.bin");
+        if (!TempDirectory.TryCreateHardLink(link, target))
+        {
+            output.WriteLine("Hard links not supported here; skipping.");
+            return;
+        }
+
+        var provider = AllocatedSizeProviderFactory.CreateForCurrentPlatform();
+
+        provider.GetAllocationInfo(single, 10).HardlinkIdentity.Should().BeNull();
+        provider.GetAllocationInfo(target, 10).HardlinkIdentity.Should().NotBeNull()
+            .And.Be(provider.GetAllocationInfo(link, 10).HardlinkIdentity);
+    }
+
+    [Fact]
     public async Task Directory_symlink_loop_is_not_followed()
     {
         using var temp = new TempDirectory();
