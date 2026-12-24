@@ -65,6 +65,8 @@ internal static class TestTrees
 
     internal sealed class FakeDriveProvider(params DriveModel[] drives) : IDriveProvider
     {
-        public IReadOnlyList<DriveModel> GetDrives() => drives;
+        public DriveModel[] Current { get; set; } = drives;
+
+        public IReadOnlyList<DriveModel> GetDrives() => Current;
     }
 }

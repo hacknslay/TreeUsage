@@ -7,7 +7,14 @@ public sealed class DriveViewModel : ViewModelBase
 {
     public DriveViewModel(DriveModel model) => Model = model;
 
-    public DriveModel Model { get; }
+    public DriveModel Model { get; private set; }
+
+    /// <summary>Takes over new values of the same drive, so its row and selection stay.</summary>
+    public void Update(DriveModel model)
+    {
+        Model = model;
+        OnPropertyChanged(string.Empty);
+    }
 
     public string Name => Model.Name;
 
