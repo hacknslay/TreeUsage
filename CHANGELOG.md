@@ -2,7 +2,7 @@
 
 All notable changes to TreeUsage. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.9.0] - unreleased
+## [0.9.0] - 2026-12-24
 
 First release.
 
